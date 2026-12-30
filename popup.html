@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PocketFish</title><style>
+:root{
+  color-scheme:dark;
+  --bg:#10161c;--surface:#18212a;--surface-2:#212d38;--surface-3:#2a3845;
+  --border:#334453;--line:#243340;--line-soft:#1c2833;
+  --text:#e7edf1;--text-strong:#ffffff;--text-dim:#b9c7d1;
+  --muted:#8698a5;--muted-2:#617380;--muted-3:#70838f;
+  --accent:#ff7a59;--accent-2:#ffa184;--on-accent:#2b0d05;
+  --source:#ff7a59;--dest:#fbbf24;--danger:#fbbf24;
+  --arrow-2:#38bdf8;--arrow-3:#a78bfa;
+  --input-bg:#1c2833;--deep-bg:#0a0f14;
+  --btn-bg:#1a242e;--btn-bg-hover:#263542;--li-hover:#1f2c37;
+  --primary-bg:#ff7a59;--primary-bg-hover:#ffa184;--primary-text:#2b0d05;
+  --scroll-thumb:#334453;--scroll-track:#0a0f14;--shadow:rgba(0,0,0,.8);
+  --avatar-bg:var(--bg);--avatar-bd:var(--border);
+  --accent-soft:color-mix(in srgb, var(--accent) 13%, transparent);
+  --accent-line:color-mix(in srgb, var(--accent) 42%, transparent);
+}
+:root[data-theme="deep-ocean"]{
+  color-scheme:dark;
+  --bg:#0b1620;--surface:#102230;--surface-2:#163041;--surface-3:#1c3a4d;
+  --border:#234155;--line:#1a3142;--line-soft:#142838;
+  --text:#dbe9ef;--text-strong:#f5fbfd;--text-dim:#b3c8d2;
+  --muted:#7f9aaa;--muted-2:#5c7888;--muted-3:#688697;
+  --accent:#2dd4bf;--accent-2:#5eead4;--on-accent:#042f2e;
+  --source:#2dd4bf;--dest:#fb7185;--danger:#fb7185;
+  --arrow-2:#38bdf8;--arrow-3:#fbbf24;
+  --input-bg:#112838;--deep-bg:#081119;
+  --btn-bg:#12293a;--btn-bg-hover:#1a3a4f;--li-hover:#132c3d;
+  --primary-bg:#2dd4bf;--primary-bg-hover:#5eead4;--primary-text:#042f2e;
+  --scroll-thumb:#234155;--scroll-track:#0b1620;--shadow:rgba(0,8,16,.8);
+}
+:root[data-theme="midnight"]{
+  color-scheme:dark;
+  --bg:#0a1225;--surface:#0f1c36;--surface-2:#152747;--surface-3:#1b3058;
+  --border:#223a63;--line:#172b4c;--line-soft:#11213e;
+  --text:#dbe7fb;--text-strong:#f4f9ff;--text-dim:#a8bcdc;
+  --muted:#7389ad;--muted-2:#4f668c;--muted-3:#5c7399;
+  --accent:#38bdf8;--accent-2:#7dd3fc;--on-accent:#062033;
+  --source:#38bdf8;--dest:#fb7185;--danger:#f87171;
+  --arrow-2:#a78bfa;--arrow-3:#fbbf24;
+  --input-bg:#132341;--deep-bg:#070e1c;
+  --btn-bg:#0e1c36;--btn-bg-hover:#172b4e;--li-hover:#122342;
+  --primary-bg:#38bdf8;--primary-bg-hover:#7dd3fc;--primary-text:#052033;
+  --scroll-thumb:#223a63;--scroll-track:#070e1c;--shadow:rgba(0,6,20,.85);
+}
+:root[data-theme="emerald"]{
+  color-scheme:dark;
+  --bg:#0b1712;--surface:#10231b;--surface-2:#173126;--surface-3:#1e3e30;
+  --border:#234b39;--line:#183629;--line-soft:#122a20;
+  --text:#dceee4;--text-strong:#f4fcf7;--text-dim:#b0cdbc;
+  --muted:#7c9e8c;--muted-2:#587a68;--muted-3:#668a77;
+  --accent:#34d399;--accent-2:#6ee7b7;--on-accent:#052e22;
+  --source:#34d399;--dest:#fb7185;--danger:#f87171;
+  --arrow-2:#38bdf8;--arrow-3:#fbbf24;
+  --input-bg:#122b20;--deep-bg:#07110c;
+  --btn-bg:#10261d;--btn-bg-hover:#1a3a2c;--li-hover:#142e23;
+  --primary-bg:#34d399;--primary-bg-hover:#6ee7b7;--primary-text:#052e22;
+  --scroll-thumb:#234b39;--scroll-track:#07110c;--shadow:rgba(0,10,6,.8);
+}
+:root[data-theme="violet"]{
+  color-scheme:dark;
+  --bg:#130e1e;--surface:#1c142c;--surface-2:#271b3d;--surface-3:#322350;
+  --border:#3d2c5c;--line:#2a1f42;--line-soft:#211833;
+  --text:#e9e1f7;--text-strong:#fbf8ff;--text-dim:#c2b4da;
+  --muted:#9583b2;--muted-2:#6e5c8a;--muted-3:#7e6b9b;
+  --accent:#a78bfa;--accent-2:#c4b5fd;--on-accent:#221046;
+  --source:#a78bfa;--dest:#fb7185;--danger:#f87171;
+  --arrow-2:#38bdf8;--arrow-3:#f472b6;
+  --input-bg:#21173a;--deep-bg:#0c0815;
+  --btn-bg:#1b1230;--btn-bg-hover:#2b1e49;--li-hover:#231a3c;
+  --primary-bg:#a78bfa;--primary-bg-hover:#c4b5fd;--primary-text:#221046;
+  --scroll-thumb:#3d2c5c;--scroll-track:#0c0815;--shadow:rgba(8,0,22,.85);
+}
+:root[data-theme="ember"]{
+  color-scheme:dark;
+  --bg:#17120d;--surface:#211a13;--surface-2:#2d2319;--surface-3:#392c1f;
+  --border:#4b3a2a;--line:#34281d;--line-soft:#281e16;
+  --text:#f0e6da;--text-strong:#fff8f0;--text-dim:#d0bda8;
+  --muted:#a18b77;--muted-2:#776350;--muted-3:#8a7560;
+  --accent:#fbbf24;--accent-2:#fcd34d;--on-accent:#2b1a03;
+  --source:#fbbf24;--dest:#fb7185;--danger:#fb7185;
+  --arrow-2:#38bdf8;--arrow-3:#fb7185;
+  --input-bg:#281f16;--deep-bg:#0e0a06;
+  --btn-bg:#201810;--btn-bg-hover:#32261a;--li-hover:#2a2017;
+  --primary-bg:#fbbf24;--primary-bg-hover:#fcd34d;--primary-text:#2b1a03;
+  --scroll-thumb:#4b3a2a;--scroll-track:#0e0a06;--shadow:rgba(0,0,0,.8);
+}
+:root[data-theme="mono"]{
+  color-scheme:dark;
+  --bg:#121416;--surface:#1a1d20;--surface-2:#24282c;--surface-3:#2e3338;
+  --border:#3a4046;--line:#292e33;--line-soft:#202429;
+  --text:#e6e9ec;--text-strong:#ffffff;--text-dim:#b9bfc6;
+  --muted:#8b939c;--muted-2:#626b75;--muted-3:#737d87;
+  --accent:#e2e8f0;--accent-2:#ffffff;--on-accent:#0f1113;
+  --source:#e2e8f0;--dest:#fb7185;--danger:#f87171;
+  --arrow-2:#7dd3fc;--arrow-3:#fcd34d;
+  --input-bg:#1f2327;--deep-bg:#0b0d0f;
+  --btn-bg:#1c2024;--btn-bg-hover:#2a2f35;--li-hover:#22262b;
+  --primary-bg:#e2e8f0;--primary-bg-hover:#ffffff;--primary-text:#0f1113;
+  --scroll-thumb:#3a4046;--scroll-track:#0b0d0f;--shadow:rgba(0,0,0,.8);
+}
+:root[data-theme="aurora"]{
+  color-scheme:dark;
+  --bg:#0b1024;--surface:#111a36;--surface-2:#19264b;--surface-3:#20305c;
+  --border:#2c3d70;--line:#1d2b53;--line-soft:#151f3f;
+  --text:#e2e9fb;--text-strong:#f7faff;--text-dim:#b4c0e0;
+  --muted:#7f8fb8;--muted-2:#596a96;--muted-3:#6879a6;
+  --accent:#5eead4;--accent-2:#c4b5fd;--on-accent:#052e2b;
+  --source:#5eead4;--dest:#fb7185;--danger:#fb7185;
+  --arrow-2:#a78bfa;--arrow-3:#f0abfc;
+  --input-bg:#162247;--deep-bg:#070b1a;
+  --btn-bg:#121d3d;--btn-bg-hover:#1d2e58;--li-hover:#16244a;
+  --primary-bg:#5eead4;--primary-bg-hover:#99f6e4;--primary-text:#052e2b;
+  --scroll-thumb:#2c3d70;--scroll-track:#070b1a;--shadow:rgba(0,4,20,.85);
+}
+:root[data-theme="frost"]{
+  color-scheme:light;
+  --bg:#f3f6fa;--surface:#ffffff;--surface-2:#eaf0f7;--surface-3:#dfe8f2;
+  --border:#cdd8e5;--line:#dfe7f0;--line-soft:#e9eff5;
+  --text:#1c2633;--text-strong:#0b1320;--text-dim:#435166;
+  --muted:#64748b;--muted-2:#8493a8;--muted-3:#76869b;
+  --accent:#0284c7;--accent-2:#0ea5e9;--on-accent:#ffffff;
+  --source:#0284c7;--dest:#e11d48;--danger:#dc2626;
+  --arrow-2:#7c3aed;--arrow-3:#d97706;
+  --input-bg:#eef3f9;--deep-bg:#e4ecf5;
+  --btn-bg:#eef3f9;--btn-bg-hover:#dfe8f3;--li-hover:#f0f5fa;
+  --primary-bg:#0284c7;--primary-bg-hover:#0369a1;--primary-text:#ffffff;
+  --scroll-thumb:#c2d0e0;--scroll-track:#eaf0f7;--shadow:rgba(15,35,60,.16);
+  --avatar-bg:var(--bg);--avatar-bd:var(--border);
+}
+:root[data-theme="paper"]{
+  color-scheme:light;
+  --bg:#f6f2ea;--surface:#fffdf8;--surface-2:#efe8dc;--surface-3:#e6ddd0;
+  --border:#d9cebd;--line:#e6dccd;--line-soft:#eee6da;
+  --text:#2a251f;--text-strong:#17130f;--text-dim:#574d43;
+  --muted:#7a6e60;--muted-2:#998c7c;--muted-3:#8c7f70;
+  --accent:#0f766e;--accent-2:#14b8a6;--on-accent:#ffffff;
+  --source:#0f766e;--dest:#e11d48;--danger:#dc2626;
+  --arrow-2:#2563eb;--arrow-3:#d97706;
+  --input-bg:#f1ebe1;--deep-bg:#e9e1d4;
+  --btn-bg:#f1ebe1;--btn-bg-hover:#e6ddd0;--li-hover:#f5f0e7;
+  --primary-bg:#0f766e;--primary-bg-hover:#115e59;--primary-text:#ffffff;
+  --scroll-thumb:#cfc2b0;--scroll-track:#efe8dc;--shadow:rgba(60,40,20,.14);
+  --avatar-bg:var(--bg);--avatar-bd:var(--border);
+}
+*{box-sizing:border-box}
+button{font-family:inherit}
+html,body{margin:0;padding:0}
+body{width:320px;padding:15px 16px 13px;overflow:hidden;background:var(--bg);color:var(--text);font:13px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+.pop-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pop-logo{
+  width:34px;height:34px;flex:0 0 auto;border-radius:10px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;background:var(--avatar-bg);border:1px solid var(--avatar-bd);
+}
+.pop-logo img,.pop-logo svg{width:30px;height:30px;display:block}
+.pop-title{font-size:19px;font-weight:800;letter-spacing:-.5px;line-height:1.05;
+  background:linear-gradient(95deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pop-ver{margin-top:2px;font-size:10px;font-weight:650;letter-spacing:.35px;text-transform:uppercase;color:var(--muted-2)}
+.pop-live{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);flex:0 0 auto}
+
+.pop-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:10px 11px;margin-bottom:9px}
+.pop-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;font:700 9px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.8px;text-transform:uppercase;color:var(--muted-2)}
+.pop-label span{letter-spacing:0;text-transform:none;font-weight:650;font-size:10px;color:var(--muted)}
+.pop-status{font-size:13px;font-weight:650;line-height:1.35;color:var(--accent)}
+.pop-detail{margin-top:3px;font-size:10.5px;line-height:1.5;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.pop-move-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pop-best{font-size:38px;font-weight:800;line-height:1.05;letter-spacing:-1.6px;
+  background:linear-gradient(100deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pop-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.pop-meta span{font-size:10.5px;line-height:1.3;color:var(--muted)}
+.pop-meta b{padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:750;line-height:1.5;white-space:nowrap}
+.pop-meta b:empty{display:none}
+
+.pop-themes{margin:2px 0 11px}
+.pop-themes .pop-label{margin-bottom:7px}
+.pop-swatches{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.pop-swatch{
+  position:relative;width:23px;height:23px;padding:0;border:0;border-radius:50%;cursor:pointer;flex:0 0 auto;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 0 0 1px rgba(0,0,0,.25);
+  transition:transform .12s,box-shadow .12s;
+}
+.pop-swatch::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--sw-accent)}
+.pop-swatch:hover{transform:scale(1.12)}
+.pop-swatch.active{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+.pop-name{margin-top:7px;font-size:10px;color:var(--muted-2);text-align:center}
+
+.pop-btn{
+  width:100%;height:36px;border:0;border-radius:10px;cursor:pointer;
+  background:var(--primary-bg);color:var(--primary-text);font:750 11.5px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.15px;
+  transition:background .12s,transform .1s;
+}
+.pop-btn:hover{background:var(--primary-bg-hover)}
+.pop-btn:active{transform:scale(.99)}
+.pop-foot{margin-top:10px;text-align:center;font-size:10px;color:var(--muted-2)}
+</style></head><body>
+<div class="pop-head">
+  <span class="pop-logo" aria-hidden="true"><svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+<defs>
+<linearGradient id="pfbodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9270f"/>
+      <stop offset="0.45" stop-color="#f04a1e"/>
+      <stop offset="1" stop-color="#ff8a45"/>
+    </linearGradient>
+    <linearGradient id="pfformGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a1206" stop-opacity="0.38"/>
+      <stop offset="0.3" stop-color="#5a1206" stop-opacity="0"/>
+      <stop offset="0.72" stop-color="#fff2d8" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff2d8" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="pftailGrad" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0" stop-color="#e2381a"/>
+      <stop offset="0.55" stop-color="#ff6a2e"/>
+      <stop offset="1" stop-color="#ff9a55"/>
+    </linearGradient>
+    <linearGradient id="pffinGrad" x1="0" y1="0.6" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#e2381a"/>
+      <stop offset="1" stop-color="#ff8a45"/>
+    </linearGradient>
+    <linearGradient id="pfpenGrad" x1="0" y1="0.2" x2="1" y2="0.8">
+      <stop offset="0" stop-color="#ff6a2e" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#ffb070" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="pfbandGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#f6f1e8"/>
+      <stop offset="1" stop-color="#d8d0c2"/>
+    </linearGradient>
+    <radialGradient id="pfshine" cx="0.35" cy="0.28" r="0.55">
+      <stop offset="0" stop-color="#ffd2a0" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ffd2a0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pfiris" cx="0.45" cy="0.4" r="0.65">
+      <stop offset="0" stop-color="#ffcf7a"/>
+      <stop offset="0.6" stop-color="#ff8a2a"/>
+      <stop offset="1" stop-color="#c23a10"/>
+    </radialGradient>
+    <pattern id="pfscales" width="5" height="4.4" patternUnits="userSpaceOnUse">
+      <path d="M0 3.2 Q2.5 0.4 5 3.2" fill="none" stroke="#8f1f0c" stroke-width="0.55" opacity="0.3"/>
+    </pattern>
+    <clipPath id="pfbodyClip"><path d="M9 32C10 19 24 9 42 8 58 7 72 14 84 24L86 32 84 37C72 47 58 54 42 53 24 52 10 45 9 32Z"/></clipPath>
+    <clipPath id="pftailClip"><path d="M82 25C88 13 100 3 114 2 122 8 125 20 121 30 125 40 122 50 112 53 100 52 90 45 82 38Z"/></clipPath>
+    <clipPath id="pfdorsalClip"><path d="M27 14Q29 6 34 2Q36 4 38 2.4Q40-2 45-3Q46-.5 48-1.6Q51-4.6 56-4Q56.5-1.5 58.5-1.2Q62 0 64 3Q66 3.5 67.5 5.5Q71 8 73 12Q74 14 77 17C70 13 62 10 52 9 40 8 32 10 27 14Z"/></clipPath>
+    <clipPath id="pfanalClip"><path d="M54 53C57 62 68 65 82 54 78 50 74 46 72 43 66 47 60 51 54 53Z"/></clipPath>
+    <clipPath id="pfpelvicClip"><path d="M36 51C36 59 42 65 52 60 50 56 49 53 48 50 44 52 40 52 36 51Z"/></clipPath>
+    <clipPath id="pfpenClip"><path d="M47 33C55 28 68 29 75 37 71 46 58 50 47 43 45 40 45 36 47 33Z"/></clipPath>
+</defs>
+<g transform="translate(64 64) rotate(-47) scale(1.02) translate(-66 -28)">
+      <path d="M82 25C88 13 100 3 114 2 122 8 125 20 121 30 125 40 122 50 112 53 100 52 90 45 82 38Z" fill="url(#pftailGrad)" stroke="#2a120a" stroke-width="1.6" stroke-linejoin="round"/>
+      <g clip-path="url(#pftailClip)">
+        <path d="M84 31L112 7M84 31L118 12M84 31L121 20M84 31L122 29M84 31L121 38M84 31L117 46M84 31L110 51" stroke="#ffc79a" stroke-opacity="0.55" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M84 31L115 9.5M84 31L120 16M84 31L122 24.5M84 31L122 33.5M84 31L119 42M84 31L114 49" stroke="#b62a12" stroke-opacity="0.35" stroke-width="0.8" stroke-linecap="round"/>
+        <path d="M82 25C88 13 100 3 114 2 122 8 125 20 121 30 125 40 122 50 112 53 100 52 90 45 82 38Z" fill="none" stroke="#ffd0a8" stroke-opacity="0.35" stroke-width="4"/>
+      </g>
+      <path d="M27 14Q29 6 34 2Q36 4 38 2.4Q40-2 45-3Q46-.5 48-1.6Q51-4.6 56-4Q56.5-1.5 58.5-1.2Q62 0 64 3Q66 3.5 67.5 5.5Q71 8 73 12Q74 14 77 17C70 13 62 10 52 9 40 8 32 10 27 14Z" fill="url(#pffinGrad)" stroke="#2a120a" stroke-width="1.5" stroke-linejoin="round"/>
+      <g clip-path="url(#pfdorsalClip)">
+        <path d="M32 12L33 3M38 10L39-1M45 9L46-3M52 9L53-3M59 10L60 0M66 13L67 6M72 15L73 11" stroke="#ffc79a" stroke-opacity="0.5" stroke-width="1.1" stroke-linecap="round"/>
+      </g>
+      <path d="M54 53C57 62 68 65 82 54 78 50 74 46 72 43 66 47 60 51 54 53Z" fill="url(#pffinGrad)" stroke="#2a120a" stroke-width="1.5" stroke-linejoin="round"/>
+      <g clip-path="url(#pfanalClip)">
+        <path d="M60 51L61 59M66 49L68 60M71 47L75 57M75 45L80 52" stroke="#ffc79a" stroke-opacity="0.5" stroke-width="1.1" stroke-linecap="round"/>
+      </g>
+      <path d="M36 51C36 59 42 65 52 60 50 56 49 53 48 50 44 52 40 52 36 51Z" fill="url(#pffinGrad)" stroke="#2a120a" stroke-width="1.5" stroke-linejoin="round"/>
+      <g clip-path="url(#pfpelvicClip)">
+        <path d="M40 52L40 60M44 52L46 61M47 52L51 58" stroke="#ffc79a" stroke-opacity="0.5" stroke-width="1.1" stroke-linecap="round"/>
+      </g>
+      <path d="M9 32C10 19 24 9 42 8 58 7 72 14 84 24L86 32 84 37C72 47 58 54 42 53 24 52 10 45 9 32Z" fill="url(#pfbodyGrad)"/>
+      <g clip-path="url(#pfbodyClip)">
+        <ellipse cx="40" cy="24" rx="30" ry="18" fill="url(#pfshine)"/>
+        <rect x="8" y="6" width="80" height="50" fill="url(#pfscales)"/>
+        <g fill="#1c100b" stroke="#1c100b" stroke-width="2.2" stroke-linejoin="round">
+          <path d="M25 8C33 16 35 32 29 50L39 54C46 34 44 17 35 6Z"/>
+          <path d="M52 6C43 16 43 39 51 54L62 55C55 40 56 18 64 8Z"/>
+          <path d="M72 13C69 22 70 36 75 48L83 45C78 35 78 23 81 15Z"/>
+        </g>
+        <g fill="url(#pfbandGrad)">
+          <path d="M25 8C33 16 35 32 29 50L39 54C46 34 44 17 35 6Z"/>
+          <path d="M52 6C43 16 43 39 51 54L62 55C55 40 56 18 64 8Z"/>
+          <path d="M72 13C69 22 70 36 75 48L83 45C78 35 78 23 81 15Z"/>
+        </g>
+        <path d="M13 27C19 17 33 12 50 12" fill="none" stroke="#ffe0bf" stroke-opacity="0.28" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M9 32C10 19 24 9 42 8 58 7 72 14 84 24L86 32 84 37C72 47 58 54 42 53 24 52 10 45 9 32Z" fill="url(#pfformGrad)"/>
+        <path d="M39 14C42 22 42 36 38 46" fill="none" stroke="#8f1f0c" stroke-opacity="0.45" stroke-width="1" stroke-linecap="round"/>
+      </g>
+      <ellipse cx="48" cy="37.5" rx="6" ry="4.6" fill="#7a1f0e" opacity="0.35" clip-path="url(#pfbodyClip)"/>
+      <path d="M47 33C55 28 68 29 75 37 71 46 58 50 47 43 45 40 45 36 47 33Z" fill="url(#pfpenGrad)" stroke="#7a240e" stroke-opacity="0.75" stroke-width="1.1" stroke-linejoin="round"/>
+      <g clip-path="url(#pfpenClip)">
+        <path d="M48 36L70 33M48 36L74 37M48 36L70 44M48 36L60 47M48 36L52 44" stroke="#ffe0c2" stroke-opacity="0.55" stroke-width="1" stroke-linecap="round"/>
+      </g>
+      <circle cx="21" cy="25.5" r="5.6" fill="#7a1f0e" opacity="0.28"/>
+      <circle cx="21" cy="25.5" r="4.7" fill="#1d120d"/>
+      <circle cx="21" cy="25.5" r="3.9" fill="url(#pfiris)"/>
+      <circle cx="20.6" cy="25.7" r="2.2" fill="#120b08"/>
+      <circle cx="19.5" cy="24.4" r="0.95" fill="#ffffff"/>
+      <circle cx="22" cy="27.1" r="0.45" fill="#ffffff" fill-opacity="0.75"/>
+      <path d="M16.8 22.4C18.7 20.3 22.2 20 24.9 21.9" fill="none" stroke="#7a1f0e" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+      <circle cx="15.2" cy="28.2" r="0.55" fill="#7a1f0e" opacity="0.55"/>
+    </g>
+</svg></span>
+  <div>
+    <div class="pop-title">PocketFish</div>
+    <div class="pop-ver">v4.0.0</div>
+  </div>
+  <span class="pop-live"></span>
+</div>
+
+<div class="pop-card">
+  <div class="pop-label">Connection</div>
+  <div class="pop-status" id="status" role="status">Checking current page</div>
+  <div class="pop-detail" id="detail"></div>
+</div>
+
+<div class="pop-card" id="moveCard" hidden>
+  <div class="pop-label">Best move</div>
+  <div class="pop-move-row">
+    <div class="pop-best" id="best">—</div>
+    <div class="pop-meta"><span id="turn"></span><b id="score"></b></div>
+  </div>
+</div>
+
+<div class="pop-themes">
+  <div class="pop-label">Theme <span id="themeName">Coral</span></div>
+  <div class="pop-swatches" id="swatches" role="group" aria-label="Color theme"></div>
+</div>
+
+<button class="pop-btn" id="restore" type="button" hidden>Show panel on this page</button>
+<div class="pop-foot"><span id="version">PocketFish v4.0.0</span><br>Names by Kirushash97 &middot; Built by Kirushash97</div>
+<script src="popup.js"></script>
+</body></html>

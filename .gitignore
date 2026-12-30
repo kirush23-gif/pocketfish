@@ -1,0 +1,14 @@
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak
+
+# Packed extension artifacts
+*.pem
+*.crx
+
+# Node / build dependencies (not used at runtime)
+node_modules/

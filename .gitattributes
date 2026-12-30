@@ -1,0 +1,21 @@
+# PocketFish .gitattributes
+# Large / binary assets are stored verbatim: no EOL conversion, no text diffs.
+
+*.wasm   binary
+*.wav    binary
+*.mp3    binary
+*.ogg    binary
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.webp   binary
+*.ico    binary
+*.ttf    binary
+*.otf    binary
+*.woff   binary
+*.woff2  binary
+
+# Vendored engine and bundled data: third-party / generated, hide from stats and diffs.
+engine/** -diff linguist-vendored
+data/**   -diff linguist-vendored

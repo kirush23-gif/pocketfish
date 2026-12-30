@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PocketFish — UI redesign</title>
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+
+<header class="page-head">
+  <div>
+    <h1>PocketFish v4.0.0 - UI redesign</h1>
+    <p>320 px panel: the move hero stays pinned on top, with the Play / Board / Style / About tabs below. Switch themes at the top or in the Style tab, and try the tabs and toggles. The popup on the right follows the same themes.</p>
+  </div>
+  <div class="theme-bar" id="themeBar" aria-label="Quick theme picker"></div>
+</header>
+
+<div class="stage">
+  <div class="col">
+    <div class="col-label">Panel on chess.com · 320 px</div>
+    <div class="board-backdrop">
+      <section class="pf-panel pf-theme" id="panel" data-theme="coral">
+        <header class="pf-head">
+          <div class="pf-head-left">
+            <span class="pf-avatar"><img src="fish-real.svg" alt=""></span>
+            <div class="pf-hd-text">
+              <div class="pf-name">PocketFish</div>
+              <div class="pf-sub">playing as <b>White</b></div>
+            </div>
+          </div>
+          <div class="pf-head-actions">
+            <button class="icon-btn" id="btnStreamIcon" type="button" title="Stream Safe (Shift+S)" aria-label="Stream Safe">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.7 8S4.1 3.8 8 3.8 14.3 8 14.3 8 11.9 12.2 8 12.2 1.7 8 1.7 8Z"/><circle cx="8" cy="8" r="2.1"/></svg>
+            </button>
+            <button class="icon-btn" id="collapse" type="button" title="Collapse panel" aria-label="Collapse panel" aria-expanded="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.2 8 10l4-3.8"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <main class="pf-main">
+          <div class="hero-card">
+            <div class="hero-top"><span class="status-dot"></span><span id="status">Ready</span></div>
+            <div class="move-num" id="best">Nf3</div>
+            <div class="hero-meta">
+              <span id="turn">White to move · depth 16</span>
+              <span id="move-score">+0.4</span>
+            </div>
+            <div id="evalbar"><div id="evalfill"></div></div>
+            <div id="action">Develop the knight toward the centre and prepare to castle kingside.</div>
+            <div id="tactic"></div>
+            <div id="promotion" hidden></div>
+          </div>
+
+          <div class="quick-grid">
+            <button class="quick-btn toggle on" id="btn-automove" type="button" aria-pressed="true">Auto-Move</button>
+            <button class="quick-btn toggle on" id="btn-sound" type="button" aria-pressed="true">Sound</button>
+            <button class="quick-btn toggle on" id="btn-arrow" type="button" aria-pressed="true">Arrow</button>
+            <button class="quick-btn primary" id="btn-analyze2" type="button">Analyze</button>
+          </div>
+
+          <nav class="tabs" role="tablist" aria-label="Panel sections">
+            <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab-btn="play">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5.5 3.3 12.4 8l-6.9 4.7V3.3Z"/></svg>Play
+            </button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab-btn="board">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M8 2.5v11M2.5 8h11"/></svg>Board
+            </button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab-btn="style">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 2.2c2.2 2.8 4 4.9 4 7.2a4 4 0 0 1-8 0c0-2.3 1.8-4.4 4-7.2Z"/></svg>Style
+            </button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab-btn="about">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="5.7"/><path d="M8 7.3v3.5"/><circle cx="8" cy="5.1" r=".8" fill="currentColor" stroke="none"/></svg>About
+            </button>
+          </nav>
+
+          <div class="tab-view">
+            <!-- PLAY -->
+            <section class="tab-panel" role="tabpanel" data-tab-panel="play">
+              <div class="board-state" id="board">Board detected · White at bottom · legal DOM tracking</div>
+
+              <div class="group-label">Mode <span class="gl-right" id="modeLabel">Expert</span></div>
+              <div class="mode-grid" id="modeGrid" role="radiogroup" aria-label="Playing mode">
+
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="rookie" title="Beginner strength - loose, forgiving moves"><span class="mc-top"><span class="mc-icon">R</span><span class="mc-name">Rookie</span></span><span class="mc-desc">Weak &amp; forgiving</span><span class="mc-rating" title="Recommended player rating range">Rating 100–400</span><span class="mc-meta">Skill 0 · d6 · 1s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="casual" title="Gentle guidance - occasional weaker move - easy pace"><span class="mc-top"><span class="mc-icon">~</span><span class="mc-name">Casual</span></span><span class="mc-desc">Relaxed learner</span><span class="mc-rating" title="Recommended player rating range">Rating 400–650</span><span class="mc-meta">Skill 3 · d8 · 1.5s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="club" title="Club strength - practical forcing moves - human touch"><span class="mc-top"><span class="mc-icon">C</span><span class="mc-name">Club</span></span><span class="mc-desc">Practical &amp; human</span><span class="mc-rating" title="Recommended player rating range">Rating 650–900</span><span class="mc-meta">Skill 9 · d12 · 2.5s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="blitz" title="Quick practical moves for bullet and blitz"><span class="mc-top"><span class="mc-icon">B</span><span class="mc-name">Blitz</span></span><span class="mc-desc">Fast replies</span><span class="mc-rating" title="Recommended player rating range">Rating 900–1150</span><span class="mc-meta">Skill 10 · d9 · 0.7s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="chaos" title="Maximum variety - unpredictable human-like choices"><span class="mc-top"><span class="mc-icon">X</span><span class="mc-name">Chaos</span></span><span class="mc-desc">Wild &amp; varied</span><span class="mc-rating" title="Recommended player rating range">Rating 1150–1400</span><span class="mc-meta">Skill 13 · d14 · 3.5s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="tactician" title="Sharp tactical calculation - checks, captures and threats"><span class="mc-top"><span class="mc-icon">T</span><span class="mc-name">Tactician</span></span><span class="mc-desc">Sharp lines</span><span class="mc-rating" title="Recommended player rating range">Rating 1400–1650</span><span class="mc-meta">Skill 15 · d16 · 4s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="berserker" title="Aggressive forcing play - sound sacrifices and attacks"><span class="mc-top"><span class="mc-icon">K</span><span class="mc-name">Berserker</span></span><span class="mc-desc">Aggressive sacrifices</span><span class="mc-rating" title="Recommended player rating range">Rating 1650–1900</span><span class="mc-meta">Skill 16 · d17 · 5s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="gambiteer" title="Traps, sound sacrifices and gambit weapons"><span class="mc-top"><span class="mc-icon">G</span><span class="mc-name">Gambiteer</span></span><span class="mc-desc">Traps &amp; sacrifices</span><span class="mc-rating" title="Recommended player rating range">Rating 1900–2100</span><span class="mc-meta">Skill 20 · d18 · 5s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="defender" title="Solid low-risk choices - keeps the position tight"><span class="mc-top"><span class="mc-icon">D</span><span class="mc-name">Defender</span></span><span class="mc-desc">Solid &amp; safe</span><span class="mc-rating" title="Recommended player rating range">Rating 2100–2300</span><span class="mc-meta">Skill 18 · d20 · 6s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="stealth" title="Human-like play - anti-detection - varied moves"><span class="mc-top"><span class="mc-icon">S</span><span class="mc-name">Stealth</span></span><span class="mc-desc">Human-like &amp; quiet</span><span class="mc-rating" title="Recommended player rating range">Rating 2300–2500</span><span class="mc-meta">Skill 20 · d22 · 5s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="endgame" title="Precise deep calculation for endgame conversion"><span class="mc-top"><span class="mc-icon">N</span><span class="mc-name">Endgame</span></span><span class="mc-desc">Deep conversion</span><span class="mc-rating" title="Recommended player rating range">Rating 2500–2700</span><span class="mc-meta">Skill 20 · d24 · 12s</span></button>
+                <button class="mode-card active" type="button" role="radio" aria-checked="true" data-mode="expert" title="Full NNUE model - deep, precise best-move play"><span class="mc-top"><span class="mc-icon">E</span><span class="mc-name">Expert</span></span><span class="mc-desc">Full strength</span><span class="mc-rating" title="Recommended player rating range">Rating 2700–2900</span><span class="mc-meta">Skill 20 · d26 · 10s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="master" title="Master-level depth and long calculation for critical positions"><span class="mc-top"><span class="mc-icon">M</span><span class="mc-name">Master</span></span><span class="mc-desc">Deep calculation</span><span class="mc-rating" title="Recommended player rating range">Rating 2900–3050</span><span class="mc-meta">Skill 20 · d34 · 18s</span></button>
+                <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="ultra" title="Maximum engine power - full NNUE - depth 40 - 30s - 128MB hash"><span class="mc-top"><span class="mc-icon">U</span><span class="mc-name">Ultra</span></span><span class="mc-desc">Maximum power</span><span class="mc-rating" title="Recommended player rating range">Rating 3050–3200</span><span class="mc-meta">Skill 20 · d40 · 30s</span></button>
+              </div>
+              <div class="hint" style="margin-top:6px">Each mode sets engine strength, move style, opening pool and sound preset. Your theme and accent stay unchanged.</div>
+
+              <div class="group-label">Focus <span class="gl-right" id="focusLabel">Balanced</span></div>
+              <div class="focus-grid" id="focusGrid" role="radiogroup" aria-label="Study focus">
+                <button class="focus-card active" type="button" role="radio" aria-checked="true" data-focus="balanced" title="Develop pieces, secure your king, and calculate forcing replies."><span class="fc-name">Balanced</span><span class="fc-desc">Even priorities</span></button>
+                <button class="focus-card" type="button" role="radio" aria-checked="false" data-focus="tactics" title="Study tactics: compare checks, captures, and threats before quiet moves."><span class="fc-name">Tactics</span><span class="fc-desc">Checks, captures, threats</span></button>
+                <button class="focus-card" type="button" role="radio" aria-checked="false" data-focus="calculation" title="Study calculation: examine the opponent’s forcing replies before committing."><span class="fc-name">Calculation</span><span class="fc-desc">Forcing lines &amp; replies</span></button>
+                <button class="focus-card" type="button" role="radio" aria-checked="false" data-focus="king-safety" title="Study safety: check king exposure and loose pieces before opening the position."><span class="fc-name">King Safety</span><span class="fc-desc">Castle, shield, loose pieces</span></button>
+                <button class="focus-card" type="button" role="radio" aria-checked="false" data-focus="initiative" title="Study initiative: develop with tempo and coordinate active pieces."><span class="fc-name">Initiative</span><span class="fc-desc">Tempo, activity, attack</span></button>
+                <button class="focus-card" type="button" role="radio" aria-checked="false" data-focus="endgame" title="Study conversion: improve pieces, simplify favorable positions, and activate the endgame king."><span class="fc-name">Endgame</span><span class="fc-desc">Simplify, activate the king</span></button>
+                <button class="focus-card" type="button" role="radio" aria-checked="false" data-focus="openings" title="Study openings: claim the centre, develop with purpose, and castle early."><span class="fc-name">Openings</span><span class="fc-desc">Centre, development, castle</span></button>
+              </div>
+              <div class="hint" style="margin-top:6px">Focus shapes move choices among the best lines and the coaching plans in Continuation.</div>
+
+              <div class="group-label">Opening</div>
+              <div class="card">
+                <div class="row"><span>Preferred opening</span><select id="opening" aria-label="Preferred opening" style="max-width:152px"><option selected>Italian Game</option><option>Caro-Kann Defence</option><option>Queen's Gambit</option><option>London System</option></select></div>
+                <div class="row"><span class="row-sub">Auto-collapse other colour</span><input id="auto-collapse-color" class="sw" type="checkbox" checked></div>
+                <div class="opening-grid one-col" id="opening-grid">
+                  <div class="opening-col" id="col-w">
+                    <button id="opening-toggle-w" class="opening-head active" type="button">White <span>▾</span></button>
+                    <select id="opening-white" aria-label="White openings"><option selected>Italian Game</option><option>Queen's Gambit</option><option>London System</option></select>
+                  </div>
+                  <div class="opening-col collapsed" id="col-b">
+                    <button id="opening-toggle-b" class="opening-head" type="button">Black <span>▸</span></button>
+                    <select id="opening-black" aria-label="Black openings"><option selected>Caro-Kann Defence</option><option>Sicilian Defence</option></select>
+                  </div>
+                </div>
+                <div id="opening-hint" class="hint">White: Italian Game · Black: Caro-Kann Defence. Book moves appear while you stay in theory.</div>
+              </div>
+
+              <div class="group-label">Engine</div>
+              <div class="card">
+                <div class="row"><span>Depth</span><input id="depth" type="number" min="1" max="40" value="16" aria-label="Search depth"></div>
+                <div class="row"><span>Auto-analyze</span><input id="auto" class="sw" type="checkbox" checked></div>
+                <div class="row"><span title="Natural timing, curved mouse path, human-like choices">Human auto-move</span><input id="humanmove" class="sw" type="checkbox" checked></div>
+              </div>
+              <div id="mode-hint" class="hint" style="margin-top:6px">Full NNUE model · deep, precise best-move play. Skill 20/20 · depth ≤ 24 · 10s · 128MB hash · Balanced focus.</div>
+
+              <details class="coach" id="coach-panel">
+                <summary>Continuation</summary>
+                <div class="det-body">
+                  <p id="study-note">Develop pieces, secure your king, and calculate forcing replies.</p>
+                  <ul id="plans">
+                    <li>Complete development before opening the centre.</li>
+                    <li>Keep the king safe and connect the rooks.</li>
+                  </ul>
+                  <p id="material">Material: equal.</p>
+                  <p id="continuation">Next: castle kingside, then improve the light-squared bishop.</p>
+                </div>
+              </details>
+            </section>
+
+            <!-- BOARD -->
+            <section class="tab-panel" role="tabpanel" data-tab-panel="board" hidden>
+              <div class="group-label">Board overlays</div>
+              <div class="card">
+                <div class="row"><span>Highlights</span><input id="overlay" class="sw" type="checkbox" checked></div>
+                <div class="row" title="Show up to two alternative engine moves as extra arrows"><span>Show alternatives</span><input id="arrow-alts" class="sw" type="checkbox" checked></div>
+                <div class="row" title="Maximum number of arrows: main move plus alternatives"><span>Arrows</span><div class="seg" id="arrow-count" role="group" aria-label="Number of arrows"><button type="button" data-arrow-count="1" aria-pressed="false">1</button><button type="button" data-arrow-count="2" aria-pressed="false">2</button><button type="button" data-arrow-count="3" class="active" aria-pressed="true">3</button></div></div>
+                <div class="row"><span>Arrow style</span><select id="arrow-style" aria-label="Arrow style"><option value="classic" selected>Classic</option><option value="thin">Thin</option><option value="bold">Bold</option><option value="dashed">Dashed</option><option value="neon">Neon</option></select></div>
+                <div class="legend">
+                  <span><span class="leg-dot" style="background:var(--accent)"></span>Move</span>
+                  <span><span class="leg-dot" style="background:var(--arrow-2)"></span>Alt 2</span>
+                  <span><span class="leg-dot" style="background:var(--arrow-3)"></span>Alt 3</span>
+                  <span><span class="leg-dot" style="background:var(--danger)"></span>Destination</span>
+                </div>
+              </div>
+
+              <div class="group-label">Cursor &amp; moves</div>
+              <div class="card">
+                <div class="row stack">
+                  <div class="row-line"><span>Drag speed</span><span class="row-val" id="drag-speed-val">Auto · L3</span></div>
+                  <div class="row-controls">
+                    <select id="drag-speed-mode" aria-label="Drag speed mode"><option selected>Auto</option><option>Manual</option></select>
+                    <input id="drag-speed" type="range" min="1" max="10" step="1" value="6" aria-label="Manual drag speed" disabled>
+                  </div>
+                </div>
+              </div>
+
+              <div class="group-label">Stream</div>
+              <div class="stream-card">
+                <div class="stream-info">
+                  <span class="stream-ico"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.7 8S4.1 3.8 8 3.8 14.3 8 14.3 8 11.9 12.2 8 12.2 1.7 8 1.7 8Z"/><path d="m2.4 2.4 11.2 11.2"/></svg></span>
+                  <div>
+                    <div class="stream-title">Stream Safe</div>
+                    <div class="stream-desc">Instantly removes the panel, square highlights, and arrows from the page. Bring everything back with Shift+S or Show panel in the popup.</div>
+                  </div>
+                </div>
+                <button class="stream-btn" id="btn-stream" type="button"><span>Hide panel now</span><kbd>Shift+S</kbd></button>
+              </div>
+            </section>
+
+            <!-- STYLE -->
+            <section class="tab-panel" role="tabpanel" data-tab-panel="style" hidden>
+              <div class="group-label">Theme <span class="gl-right" id="styleThemeName">Deep Ocean</span></div>
+              <div class="theme-grid" id="themeGrid"></div>
+
+              <div class="group-label">Accent</div>
+              <div class="card">
+                <div class="row">
+                  <span>Custom accent</span>
+                  <span class="row-controls"><input id="accent-color" type="color" value="#2dd4bf" aria-label="Custom accent color"><button id="accent-reset" class="mini-btn" type="button" hidden>Reset</button></span>
+                </div>
+              </div>
+              <div class="hint" style="margin-top:6px">Overrides the accent color for the panel, arrow, and source highlight. Reset returns to the theme accent.</div>
+            </section>
+
+            <!-- ABOUT -->
+            <section class="tab-panel" role="tabpanel" data-tab-panel="about" hidden>
+              <div class="about-card">
+                <span class="about-logo"><img src="fish-real.svg" alt=""></span>
+                <div>
+                  <div class="about-title">PocketFish<span class="about-ver">v4.0.0</span></div>
+                  <div class="about-tag">Chess vision assistant for chess.com</div>
+                </div>
+              </div>
+
+              <div class="group-label">Shortcuts</div>
+              <div class="card">
+                <div class="kv"><span>Stream Safe</span><span class="keys"><kbd>Shift</kbd><em>+</em><kbd>S</kbd></span></div>
+                <div class="kv"><span>Analyze now</span><span class="keys"><kbd>A</kbd></span></div>
+                <div class="kv"><span>Auto-analyze on / off</span><span class="keys"><kbd>Space</kbd></span></div>
+                <div class="kv"><span>Move panel / reset position</span><span class="keys"><em>drag header · double-click</em></span></div>
+              </div>
+
+              <div class="group-label">Legend</div>
+              <div class="card">
+                <div class="legend">
+                  <span><span class="leg-dot" style="background:var(--accent)"></span>Move</span>
+                  <span><span class="leg-dot" style="background:var(--arrow-2)"></span>Alt 2</span>
+                  <span><span class="leg-dot" style="background:var(--arrow-3)"></span>Alt 3</span>
+                  <span><span class="leg-dot" style="background:var(--danger)"></span>Destination</span>
+                </div>
+              </div>
+
+              <div class="group-label">Credits</div>
+              <div class="card" style="padding:9px 10px">
+                <div class="credits">Built and coded by <b>Kirushash97</b><br>Heavily inspired by <b>BadChess</b></div>
+              </div>
+              <div class="pf-foot">PocketFish v4.0.0</div>
+            </section>
+          </div>
+        </main>
+      </section>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="col-label">Extension popup · 320 px</div>
+    <div class="pf-popup pf-theme" id="popup" data-theme="coral">
+      <div class="pop-head">
+        <span class="pop-logo"><img src="fish-real.svg" alt=""></span>
+        <div>
+          <div class="pop-title">PocketFish</div>
+          <div class="pop-ver">v4.0.0</div>
+        </div>
+        <span class="pop-live"></span>
+      </div>
+
+      <div class="pop-card">
+        <div class="pop-label">Connection</div>
+        <div class="pop-status" id="popStatus">Panel ready on this page</div>
+        <div class="pop-detail" id="popDetail">/play · Board detected · White at bottom
+Panel: visible · content v4.0.0</div>
+      </div>
+
+      <div class="pop-card" id="popMove">
+        <div class="pop-label">Best move</div>
+        <div class="pop-move-row">
+          <div class="pop-best" id="popBest">Nf3</div>
+          <div class="pop-meta"><span id="popTurn">White to move</span><b id="popScore">+0.4</b></div>
+        </div>
+      </div>
+
+      <div class="pop-themes">
+        <div class="pop-label">Theme <span id="popThemeName">Deep Ocean</span></div>
+        <div class="pop-swatches" id="popSwatches"></div>
+      </div>
+
+      <button class="pop-btn" id="popBtn" type="button">Show panel on this page</button>
+      <div class="pop-foot">PocketFish v4.0.0<br>Names by Kirushash97 · Built by Kirushash97</div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

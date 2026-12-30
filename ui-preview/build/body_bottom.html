@@ -1,0 +1,173 @@
+<div class="pf-hd-text">
+<div class="pf-name">PocketFish</div>
+<div class="pf-sub" id="color-badge">playing as <b>White</b></div>
+</div>
+</div>
+<div class="pf-head-actions">
+<button class="icon-btn" id="stream-eye" type="button" title="Stream Safe (Shift+S)" aria-label="Hide panel (Stream Safe)" aria-pressed="false">
+<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.7 8S4.1 3.8 8 3.8 14.3 8 14.3 8 11.9 12.2 8 12.2 1.7 8 1.7 8Z"/><circle cx="8" cy="8" r="2.1"/></svg>
+</button>
+<button class="icon-btn" id="collapse" type="button" title="Collapse panel" aria-label="Collapse panel" aria-expanded="true">
+<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.2 8 10l4-3.8"/></svg>
+</button>
+</div>
+</header>
+<main class="pf-main">
+  <div class="hero-card">
+    <div class="hero-top"><span class="status-dot"></span><span id="status">Waiting</span></div>
+    <div class="move-num" id="best">—</div>
+    <div class="hero-meta">
+      <span id="turn">Waiting for verified position</span>
+      <span id="move-score"></span>
+    </div>
+    <div id="evalbar"><div id="evalfill"></div></div>
+    <div id="action"></div>
+    <div id="tactic" role="status"></div>
+    <div id="promotion" hidden role="status"></div>
+  </div>
+
+  <div class="quick-grid">
+    <button class="quick-btn toggle" id="btn-automove" type="button" aria-pressed="false">Auto-Move</button>
+    <button class="quick-btn toggle" id="btn-sound" type="button" aria-pressed="false">Sound</button>
+    <button class="quick-btn toggle" id="btn-arrow" type="button" aria-pressed="false">Arrow</button>
+    <button class="quick-btn primary" id="btn-analyze2" type="button">Analyze</button>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Panel sections">
+    <button class="tab-btn active" type="button" role="tab" id="tab-play" aria-selected="true" aria-controls="panel-play" data-tab="play">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.3 12.4 8l-6.9 4.7V3.3Z"/></svg>Play
+    </button>
+    <button class="tab-btn" type="button" role="tab" id="tab-board" aria-selected="false" aria-controls="panel-board" data-tab="board" tabindex="-1">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M8 2.5v11M2.5 8h11"/></svg>Board
+    </button>
+    <button class="tab-btn" type="button" role="tab" id="tab-style" aria-selected="false" aria-controls="panel-style" data-tab="style" tabindex="-1">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2c2.2 2.8 4 4.9 4 7.2a4 4 0 0 1-8 0c0-2.3 1.8-4.4 4-7.2Z"/></svg>Style
+    </button>
+    <button class="tab-btn" type="button" role="tab" id="tab-about" aria-selected="false" aria-controls="panel-about" data-tab="about" tabindex="-1">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.7"/><path d="M8 7.3v3.5"/><circle cx="8" cy="5.1" r=".8" fill="currentColor" stroke="none"/></svg>About
+    </button>
+  </nav>
+
+  <div class="tab-view">
+    <div class="tab-panel" role="tabpanel" id="panel-play" aria-labelledby="tab-play" data-panel="play">
+      <div class="board-state" id="board">Searching for board</div>
+
+      <div class="group-label">Game</div>
+      <div class="card">
+        <div class="row"><span>Mode</span><select id="mode" aria-label="Playing mode"><option value="noob" selected>Noob</option><option value="intermediate">Intermediate</option><option value="pro">Pro</option><option value="hacker">Hacker</option><option value="magnus">Magnus</option><option value="stealth">Stealth</option><option value="trap">Trap</option><option value="practical">Practical</option></select></div>
+        <div class="row"><span>Pace</span><select id="pace" aria-label="Analysis pace"><option value="instant">Instant</option><option value="quick">Quick</option><option value="balanced" selected>Balanced</option><option value="deep">Deep</option></select></div>
+      </div>
+
+      <div class="group-label">Opening</div>
+      <div class="card">
+        <div class="row"><span>Preferred opening</span><select id="opening" aria-label="Preferred opening"></select></div>
+        <div class="row"><span class="row-sub">Auto-collapse other colour</span><input id="auto-collapse-color" class="sw" type="checkbox" checked title="Automatically collapse the column for the colour you are not playing"></div>
+        <div id="opening-grid" class="opening-grid">
+          <div id="col-w" class="opening-col"><button id="opening-toggle-w" class="opening-head" type="button" title="Collapse / expand White openings">White <span>▾</span></button><select id="opening-white" aria-label="White openings"></select></div>
+          <div id="col-b" class="opening-col"><button id="opening-toggle-b" class="opening-head" type="button" title="Collapse / expand Black openings">Black <span>▾</span></button><select id="opening-black" aria-label="Black openings"></select></div>
+        </div>
+        <div id="opening-hint" class="hint"></div>
+      </div>
+
+      <div class="group-label">Engine</div>
+      <div class="card">
+        <div class="row"><span>Depth</span><input id="depth" aria-label="Search depth" type="number" min="1" max="40" value="16"></div>
+        <div class="row"><span>Auto-analyze</span><input id="auto" class="sw" type="checkbox" checked></div>
+        <div class="row"><span title="Natural timing, curved mouse path, hover and human-like move choices while Auto-Move is active">Human auto-move</span><input id="humanmove" class="sw" type="checkbox" checked title="Natural timing, curved mouse path, hover and human-like move choices while Auto-Move is active"></div>
+      </div>
+      <div id="mode-hint" class="hint" style="margin-top:6px"></div>
+
+      <details class="coach" id="coach-panel" hidden>
+        <summary>Continuation</summary>
+        <div class="det-body">
+          <div class="row"><span>Focus</span><select id="study-focus" aria-label="Study focus">${Object.entries(STUDY_FOCI).map(([id, focus]) => `<option value="${id}">${focus.label}</option>`).join("")}</select></div>
+          <p id="study-note"></p>
+          <ul id="plans"></ul>
+          <p id="material"></p>
+          <p id="continuation"></p>
+        </div>
+      </details>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="panel-board" aria-labelledby="tab-board" data-panel="board" hidden>
+      <div class="group-label">Board overlays</div>
+      <div class="card">
+        <div class="row"><span>Highlights</span><input id="overlay" class="sw" type="checkbox" checked></div>
+        <div class="row" title="Arrow style"><span>Arrow style</span><select id="arrow-style" aria-label="Arrow style"><option value="classic" selected>Classic</option><option value="thin">Thin</option><option value="bold">Bold</option><option value="dashed">Dashed</option><option value="neon">Neon</option></select></div>
+        <div class="legend">
+          <span><span class="leg-dot" style="background:var(--accent)"></span>Move</span>
+          <span><span class="leg-dot" style="background:var(--danger)"></span>Destination</span>
+        </div>
+      </div>
+
+      <div class="group-label">Cursor &amp; moves</div>
+      <div class="card">
+        <div class="row stack" title="Auto picks drag speed from the time control and speeds up under time pressure">
+          <div class="row-line"><span>Drag speed</span><span class="row-val" id="drag-speed-val">Auto</span></div>
+          <div class="row-controls">
+            <select id="drag-speed-mode" aria-label="Drag speed mode"><option value="auto" selected>Auto</option><option value="manual">Manual</option></select>
+            <input id="drag-speed" type="range" min="1" max="10" step="1" value="6" aria-label="Manual drag speed" disabled>
+          </div>
+        </div>
+      </div>
+
+      <div class="group-label">Stream</div>
+      <div class="stream-card">
+        <div class="stream-info">
+          <span class="stream-ico" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.7 8S4.1 3.8 8 3.8 14.3 8 14.3 8 11.9 12.2 8 12.2 1.7 8 1.7 8Z"/><path d="m2.4 2.4 11.2 11.2"/></svg></span>
+          <div>
+            <div class="stream-title">Stream Safe</div>
+            <div class="stream-desc">Instantly removes the panel, square highlights, and arrows from the page. Bring everything back with Shift+S or Show panel in the popup.</div>
+          </div>
+        </div>
+        <button class="stream-btn" id="btn-stream" type="button"><span id="stream-btn-label">Hide panel now</span><kbd>Shift+S</kbd></button>
+      </div>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="panel-style" aria-labelledby="tab-style" data-panel="style" hidden>
+      <div class="group-label">Theme <span class="gl-right" id="theme-name">Coral</span></div>
+      <div class="theme-grid" id="theme-grid"></div>
+
+      <div class="group-label">Accent</div>
+      <div class="card">
+        <div class="row"><span>Custom accent</span><span class="row-controls"><input id="accent-color" type="color" aria-label="Custom accent color" value="#ff7a59"><button id="accent-reset" class="mini-btn" type="button" hidden title="Use theme accent">Reset</button></span></div>
+      </div>
+      <div class="hint" style="margin-top:6px">Overrides the accent color for the panel, arrow, and source highlight. Reset returns to the theme accent.</div>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="panel-about" aria-labelledby="tab-about" data-panel="about" hidden>
+      <div class="about-card">
+        <span class="about-logo" aria-hidden="true"></span>
+        <div>
+          <div class="about-title">PocketFish<span class="about-ver">v${chrome.runtime.getManifest().version}</span></div>
+          <div class="about-tag">Chess vision assistant for chess.com</div>
+        </div>
+      </div>
+
+      <div class="group-label">Shortcuts</div>
+      <div class="card">
+        <div class="kv"><span>Stream Safe</span><span class="keys"><kbd>Shift</kbd><em>+</em><kbd>S</kbd></span></div>
+        <div class="kv"><span>Analyze now</span><span class="keys"><kbd>A</kbd></span></div>
+        <div class="kv"><span>Auto-analyze on / off</span><span class="keys"><kbd>Space</kbd></span></div>
+        <div class="kv"><span>Move panel / reset position</span><span class="keys"><em>drag header · double-click</em></span></div>
+      </div>
+
+      <div class="group-label">Legend</div>
+      <div class="card">
+        <div class="legend">
+          <span><span class="leg-dot" style="background:var(--accent)"></span>Move</span>
+          <span><span class="leg-dot" style="background:var(--danger)"></span>Destination</span>
+        </div>
+      </div>
+
+      <div class="group-label">Credits</div>
+      <div class="card" style="padding:9px 10px">
+        <div class="credits">Built and coded by <b>Kirushash97</b><br>Heavily inspired by <b>BadChess</b></div>
+      </div>
+      <div class="pf-foot">PocketFish v${chrome.runtime.getManifest().version}</div>
+    </div>
+  </div>
+
+  <input id="hunt" type="checkbox" checked disabled style="display:none">
+</main>
+</section>

@@ -1,0 +1,31 @@
+<div class="pop-head">
+  <span class="pop-logo" aria-hidden="true"><!--FISH_SVG--></span>
+  <div>
+    <div class="pop-title">PocketFish</div>
+    <div class="pop-ver">v3.0.0</div>
+  </div>
+  <span class="pop-live"></span>
+</div>
+
+<div class="pop-card">
+  <div class="pop-label">Connection</div>
+  <div class="pop-status" id="status" role="status">Checking current page</div>
+  <div class="pop-detail" id="detail"></div>
+</div>
+
+<div class="pop-card" id="moveCard" hidden>
+  <div class="pop-label">Best move</div>
+  <div class="pop-move-row">
+    <div class="pop-best" id="best">—</div>
+    <div class="pop-meta"><span id="turn"></span><b id="score"></b></div>
+  </div>
+</div>
+
+<div class="pop-themes">
+  <div class="pop-label">Theme <span id="themeName">Coral</span></div>
+  <div class="pop-swatches" id="swatches" role="group" aria-label="Color theme"></div>
+</div>
+
+<button class="pop-btn" id="restore" type="button" hidden>Show panel on this page</button>
+<div class="pop-foot"><span id="version">PocketFish v3.0.0</span><br>Names by Kirushash97 &middot; Built by Kirushash97</div>
+<script src="popup.js"></script>

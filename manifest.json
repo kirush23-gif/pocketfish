@@ -1,0 +1,38 @@
+{
+   "action": {
+      "default_icon": "icon.png",
+      "default_popup": "popup.html",
+      "default_title": "PocketFish - Chess Vision"
+   },
+   "background": {
+      "service_worker": "background.js"
+   },
+   "content_scripts": [ {
+      "js": [ "bridge.js" ],
+      "matches": [ "https://www.chess.com/*", "https://chess.com/*" ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+   }, {
+      "js": [ "content.js" ],
+      "matches": [ "https://www.chess.com/*", "https://chess.com/*" ],
+      "run_at": "document_idle"
+   } ],
+   "content_security_policy": {
+      "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+   },
+   "description": "PocketFish - chess vision assistant. Made by BadChess.",
+   "icons": {
+      "128": "icon.png",
+      "16": "icon.png",
+      "48": "icon.png"
+   },
+   "manifest_version": 3,
+   "minimum_chrome_version": "120",
+   "name": "PocketFish",
+   "permissions": [ "storage", "offscreen" ],
+   "version": "4.0.0",
+   "web_accessible_resources": [ {
+      "matches": [ "https://www.chess.com/*", "https://chess.com/*" ],
+      "resources": [ "icon.png" ]
+   } ]
+}

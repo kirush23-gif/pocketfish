@@ -1,0 +1,112 @@
+<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+<defs>
+<linearGradient id="pfbodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9270f"/>
+      <stop offset="0.45" stop-color="#f04a1e"/>
+      <stop offset="1" stop-color="#ff8a45"/>
+    </linearGradient>
+    <linearGradient id="pfformGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a1206" stop-opacity="0.38"/>
+      <stop offset="0.3" stop-color="#5a1206" stop-opacity="0"/>
+      <stop offset="0.72" stop-color="#fff2d8" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff2d8" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="pftailGrad" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0" stop-color="#e2381a"/>
+      <stop offset="0.55" stop-color="#ff6a2e"/>
+      <stop offset="1" stop-color="#ff9a55"/>
+    </linearGradient>
+    <linearGradient id="pffinGrad" x1="0" y1="0.6" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#e2381a"/>
+      <stop offset="1" stop-color="#ff8a45"/>
+    </linearGradient>
+    <linearGradient id="pfpenGrad" x1="0" y1="0.2" x2="1" y2="0.8">
+      <stop offset="0" stop-color="#ff6a2e" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#ffb070" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="pfbandGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#f6f1e8"/>
+      <stop offset="1" stop-color="#d8d0c2"/>
+    </linearGradient>
+    <radialGradient id="pfshine" cx="0.35" cy="0.28" r="0.55">
+      <stop offset="0" stop-color="#ffd2a0" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ffd2a0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pfiris" cx="0.45" cy="0.4" r="0.65">
+      <stop offset="0" stop-color="#ffcf7a"/>
+      <stop offset="0.6" stop-color="#ff8a2a"/>
+      <stop offset="1" stop-color="#c23a10"/>
+    </radialGradient>
+    <pattern id="pfscales" width="5" height="4.4" patternUnits="userSpaceOnUse">
+      <path d="M0 3.2 Q2.5 0.4 5 3.2" fill="none" stroke="#8f1f0c" stroke-width="0.55" opacity="0.3"/>
+    </pattern>
+    <clipPath id="pfbodyClip"><path d="M9 32C10 19 24 9 42 8 58 7 72 14 84 24L86 32 84 37C72 47 58 54 42 53 24 52 10 45 9 32Z"/></clipPath>
+    <clipPath id="pftailClip"><path d="M82 25C88 13 100 3 114 2 122 8 125 20 121 30 125 40 122 50 112 53 100 52 90 45 82 38Z"/></clipPath>
+    <clipPath id="pfdorsalClip"><path d="M27 14Q29 6 34 2Q36 4 38 2.4Q40-2 45-3Q46-.5 48-1.6Q51-4.6 56-4Q56.5-1.5 58.5-1.2Q62 0 64 3Q66 3.5 67.5 5.5Q71 8 73 12Q74 14 77 17C70 13 62 10 52 9 40 8 32 10 27 14Z"/></clipPath>
+    <clipPath id="pfanalClip"><path d="M54 53C57 62 68 65 82 54 78 50 74 46 72 43 66 47 60 51 54 53Z"/></clipPath>
+    <clipPath id="pfpelvicClip"><path d="M36 51C36 59 42 65 52 60 50 56 49 53 48 50 44 52 40 52 36 51Z"/></clipPath>
+    <clipPath id="pfpenClip"><path d="M47 33C55 28 68 29 75 37 71 46 58 50 47 43 45 40 45 36 47 33Z"/></clipPath>
+</defs>
+<g transform="translate(64 64) rotate(-47) scale(1.02) translate(-66 -28)">
+      <!-- tail -->
+      <path d="M82 25C88 13 100 3 114 2 122 8 125 20 121 30 125 40 122 50 112 53 100 52 90 45 82 38Z" fill="url(#pftailGrad)" stroke="#2a120a" stroke-width="1.6" stroke-linejoin="round"/>
+      <g clip-path="url(#pftailClip)">
+        <path d="M84 31L112 7M84 31L118 12M84 31L121 20M84 31L122 29M84 31L121 38M84 31L117 46M84 31L110 51" stroke="#ffc79a" stroke-opacity="0.55" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M84 31L115 9.5M84 31L120 16M84 31L122 24.5M84 31L122 33.5M84 31L119 42M84 31L114 49" stroke="#b62a12" stroke-opacity="0.35" stroke-width="0.8" stroke-linecap="round"/>
+        <path d="M82 25C88 13 100 3 114 2 122 8 125 20 121 30 125 40 122 50 112 53 100 52 90 45 82 38Z" fill="none" stroke="#ffd0a8" stroke-opacity="0.35" stroke-width="4"/>
+      </g>
+      <!-- dorsal fin -->
+      <path d="M27 14Q29 6 34 2Q36 4 38 2.4Q40-2 45-3Q46-.5 48-1.6Q51-4.6 56-4Q56.5-1.5 58.5-1.2Q62 0 64 3Q66 3.5 67.5 5.5Q71 8 73 12Q74 14 77 17C70 13 62 10 52 9 40 8 32 10 27 14Z" fill="url(#pffinGrad)" stroke="#2a120a" stroke-width="1.5" stroke-linejoin="round"/>
+      <g clip-path="url(#pfdorsalClip)">
+        <path d="M32 12L33 3M38 10L39-1M45 9L46-3M52 9L53-3M59 10L60 0M66 13L67 6M72 15L73 11" stroke="#ffc79a" stroke-opacity="0.5" stroke-width="1.1" stroke-linecap="round"/>
+      </g>
+      <!-- anal and pelvic fins -->
+      <path d="M54 53C57 62 68 65 82 54 78 50 74 46 72 43 66 47 60 51 54 53Z" fill="url(#pffinGrad)" stroke="#2a120a" stroke-width="1.5" stroke-linejoin="round"/>
+      <g clip-path="url(#pfanalClip)">
+        <path d="M60 51L61 59M66 49L68 60M71 47L75 57M75 45L80 52" stroke="#ffc79a" stroke-opacity="0.5" stroke-width="1.1" stroke-linecap="round"/>
+      </g>
+      <path d="M36 51C36 59 42 65 52 60 50 56 49 53 48 50 44 52 40 52 36 51Z" fill="url(#pffinGrad)" stroke="#2a120a" stroke-width="1.5" stroke-linejoin="round"/>
+      <g clip-path="url(#pfpelvicClip)">
+        <path d="M40 52L40 60M44 52L46 61M47 52L51 58" stroke="#ffc79a" stroke-opacity="0.5" stroke-width="1.1" stroke-linecap="round"/>
+      </g>
+      <!-- body -->
+      <path d="M9 32C10 19 24 9 42 8 58 7 72 14 84 24L86 32 84 37C72 47 58 54 42 53 24 52 10 45 9 32Z" fill="url(#pfbodyGrad)"/>
+      <g clip-path="url(#pfbodyClip)">
+        <ellipse cx="40" cy="24" rx="30" ry="18" fill="url(#pfshine)"/>
+        <rect x="8" y="6" width="80" height="50" fill="url(#pfscales)"/>
+        <!-- stripes: dark outline + white fill -->
+        <g fill="#1c100b" stroke="#1c100b" stroke-width="2.2" stroke-linejoin="round">
+          <path d="M25 8C33 16 35 32 29 50L39 54C46 34 44 17 35 6Z"/>
+          <path d="M52 6C43 16 43 39 51 54L62 55C55 40 56 18 64 8Z"/>
+          <path d="M72 13C69 22 70 36 75 48L83 45C78 35 78 23 81 15Z"/>
+        </g>
+        <g fill="url(#pfbandGrad)">
+          <path d="M25 8C33 16 35 32 29 50L39 54C46 34 44 17 35 6Z"/>
+          <path d="M52 6C43 16 43 39 51 54L62 55C55 40 56 18 64 8Z"/>
+          <path d="M72 13C69 22 70 36 75 48L83 45C78 35 78 23 81 15Z"/>
+        </g>
+        <!-- volume over the stripes -->
+        <path d="M13 27C19 17 33 12 50 12" fill="none" stroke="#ffe0bf" stroke-opacity="0.28" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M9 32C10 19 24 9 42 8 58 7 72 14 84 24L86 32 84 37C72 47 58 54 42 53 24 52 10 45 9 32Z" fill="url(#pfformGrad)"/>
+        <!-- gill cover -->
+        <path d="M39 14C42 22 42 36 38 46" fill="none" stroke="#8f1f0c" stroke-opacity="0.45" stroke-width="1" stroke-linecap="round"/>
+      </g>
+      <!-- pectoral fin -->
+      <ellipse cx="48" cy="37.5" rx="6" ry="4.6" fill="#7a1f0e" opacity="0.35" clip-path="url(#pfbodyClip)"/>
+      <path d="M47 33C55 28 68 29 75 37 71 46 58 50 47 43 45 40 45 36 47 33Z" fill="url(#pfpenGrad)" stroke="#7a240e" stroke-opacity="0.75" stroke-width="1.1" stroke-linejoin="round"/>
+      <g clip-path="url(#pfpenClip)">
+        <path d="M48 36L70 33M48 36L74 37M48 36L70 44M48 36L60 47M48 36L52 44" stroke="#ffe0c2" stroke-opacity="0.55" stroke-width="1" stroke-linecap="round"/>
+      </g>
+      <!-- eye -->
+      <circle cx="21" cy="25.5" r="5.6" fill="#7a1f0e" opacity="0.28"/>
+      <circle cx="21" cy="25.5" r="4.7" fill="#1d120d"/>
+      <circle cx="21" cy="25.5" r="3.9" fill="url(#pfiris)"/>
+      <circle cx="20.6" cy="25.7" r="2.2" fill="#120b08"/>
+      <circle cx="19.5" cy="24.4" r="0.95" fill="#ffffff"/>
+      <circle cx="22" cy="27.1" r="0.45" fill="#ffffff" fill-opacity="0.75"/>
+      <path d="M16.8 22.4C18.7 20.3 22.2 20 24.9 21.9" fill="none" stroke="#7a1f0e" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+      <!-- nostril and lip highlight (no smile) -->
+      <circle cx="15.2" cy="28.2" r="0.55" fill="#7a1f0e" opacity="0.55"/>
+    </g>
+</svg>
