@@ -5636,7 +5636,7 @@ textarea:focus{border-color:var(--accent);outline:none}
 
       <div class="group-label">Credits</div>
       <div class="card" style="padding:9px 10px">
-        <div class="credits">Built and coded by <b>Kirushash97</b><br>Heavily inspired by <b>BadChess</b></div>
+        <div class="credits">Built and coded by <b>Kirushash97</b><br>Designed by <b>AI</b><br>Heavily inspired by <b>BadChess</b></div>
       </div>
       <div class="pf-foot">PocketFish v${chrome.runtime.getManifest().version}</div>
     </div>
@@ -7729,7 +7729,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     "Analyze now": "Анализировать сейчас", "Auto-analyze on / off": "Авто-анализ вкл / выкл",
     "Move panel / reset position": "Переместить панель / сбросить позицию",
     "drag header · double-click": "тяните заголовок · двойной клик",
-    "Built and coded by": "Создал и написал код", "Heavily inspired by": "Под сильным вдохновением от",
+    "Built and coded by": "Создал и написал код", "Designed by": "Дизайн —", "Heavily inspired by": "Под сильным вдохновением от",
     "Searching for board": "Поиск доски", "Waiting for verified position": "Ожидание проверенной позиции",
     "Analyzing…": "Анализ…", "Analysis ready": "Анализ готов",
     "Analysis ready (time limit)": "Анализ готов (лимит времени)",

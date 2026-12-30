@@ -112,4 +112,8 @@ All analysis runs **locally in your browser** with the bundled Stockfish WASM en
 - Chess engine: **Stockfish** (GPLv3); chess logic: **chess.js** (BSD-2-Clause).
 - Not affiliated with or endorsed by chess.com.
 
-> Private development snapshot. Third-party components keep their original licenses and notices; voice clips are for entertainment.
+> Third-party components keep their original licenses and notices.
+
+---
+
+**Designed by AI**
