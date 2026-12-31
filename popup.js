@@ -109,6 +109,13 @@
       const lines = [];
       if (result.path) lines.push(result.path);
       if (result.boardStatus) lines.push(result.boardStatus);
+      const eng = result.engine;
+      if (eng) {
+        const nps = Math.max(0, Number(eng.nps) || 0);
+        const knps = !nps ? "0 kN/s" : nps >= 1e5 ? Math.round(nps / 1e3) + " kN/s" : (nps / 1e3).toFixed(1) + " kN/s";
+        const depth = eng.depth ? ` \xB7 d${eng.depth}${eng.targetDepth ? "/" + eng.targetDepth : ""}` : "";
+        lines.push(`Engine: ${eng.state || "Idle"}${depth} \xB7 ${knps}`);
+      }
       const panelLine = `Panel: ${result.panelVisible ? "visible" : "hidden"}${result.streamSafe ? " (Stream Safe)" : ""} \xB7 content v${result.version}`;
       lines.push(panelLine);
       detailEl.textContent = lines.join("\n");
@@ -144,11 +151,17 @@
     "Black to move": "Чёрные ходят"
   };
   var POP_SUBS = [
-    [/^Panel:/, "Панель:"],
+    [/(^|\n)Panel:/, "$1Панель:"],
     [/\bvisible\b/, "видна"],
     [/\bhidden\b/, "скрыта"],
     [/\(Stream Safe\)/, "(Безопасный стрим)"],
-    [/· content v/, "· контент v"]
+    [/· content v/, "· контент v"],
+    [/(^|\n)Engine:/, "$1Движок:"],
+    [/\bIdle\b/, "Ожидание"],
+    [/\bStarting\b/, "Запуск"],
+    [/\bSearching\b/, "Поиск"],
+    [/\bReady\b/, "Готов"],
+    [/\bError\b/, "Ошибка"]
   ];
   var popLang = "en";
   function popTr(s) {

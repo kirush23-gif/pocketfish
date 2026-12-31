@@ -3,6 +3,21 @@
 All notable changes to **PocketFish** are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.1.0] — 2026-12-31
+
+### Added
+- **Engine status** row in the hero under the eval bar: live phase (`Idle` / `Starting` / `Searching` / `Ready` / `Error`), current/target depth and `kN/s`; the tooltip adds backend, target depth, seldepth, nodes, time and hash. The popup shows a compact `Engine: State · dX/Y · kN/s` line, translated in RU.
+- **Predicted opponent reply arrow**: dashed cyan arrow (`#4dd0e1`) drawn from a valid `PV[1]`, on by default, with its own **Reply** toggle in **Board**. It is independent of the 1/2/3 arrow count and alternatives, appears in profiles/overlay presets and in the legend, and hides with the master Arrow toggle or Stream Safe.
+- **Session statistics** card (collapsible **Session** category in **Play**): win%-based accuracy, average centipawn loss, mistakes, blunders and W / D / L. Player moves are the bottom side of the board; moves without a prior engine evaluation are excluded. Persists across reloads for the same game URL; resets automatically on a new game / start position and via **Reset**. Results are read from the site DOM and board state (checkmate / stalemate / draws).
+- Full EN / RU translations for all new labels, hints, engine states and popup detail lines.
+
+### Changed
+- Hero layout keeps the 58 px move typography and now hosts the engine status row beneath the eval bar.
+- Opening book / game-over / error states keep the engine status row in sync (`Ready` with no depth while in book, `Error` on engine failure, recovery on the next search).
+
+### Notes
+- Engine: **Stockfish** (GPLv3); chess logic: **chess.js** (BSD-2-Clause). Third-party notices are retained in the source bundles.
+
 ## [4.0.0] — 2026-12-30
 
 First versioned public snapshot (previous 3.x iterations were squashed into the initial import).

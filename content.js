@@ -3717,7 +3717,11 @@
     const score = text.match(/\bscore (cp|mate) (-?\d+)/);
     const pv = text.split(" pv ")[1].trim().split(/\s+/);
     if (!depth2 || !score || !pv.length) return null;
-    return { rank: Number(text.match(/\bmultipv (\d+)/)?.[1] ?? 1), depth: depth2, ...score[1] === "cp" ? { cp: Number(score[2]) } : { mate: Number(score[2]) }, pv, bound: /\b(?:lowerbound|upperbound)\b/.test(text) };
+    const num = (name) => {
+      const m = text.match(new RegExp("\\b" + name + " (\\d+)"));
+      return m ? Number(m[1]) : void 0;
+    };
+    return { rank: Number(text.match(/\bmultipv (\d+)/)?.[1] ?? 1), depth: depth2, ...score[1] === "cp" ? { cp: Number(score[2]) } : { mate: Number(score[2]) }, pv, bound: /\b(?:lowerbound|upperbound)\b/.test(text), seldepth: num("seldepth"), nps: num("nps"), nodes: num("nodes"), time: num("time"), hashfull: num("hashfull") };
   }
   function scoreLabel(line, turn) {
     const sign = turn === "w" ? 1 : -1;
@@ -4849,6 +4853,31 @@
   var activeSettingsKey = "";
   var searchInFlight = false;
   var searchWatchdog = 0;
+  // Live engine status shown in the hero (state / depth / kNPS) and mirrored in the popup.
+  var engineBackend = "";
+  var enginePhase = "idle";
+  var engineDepth = 0;
+  var engineTargetDepth = 0;
+  var engineSeldepth = 0;
+  var engineNps = 0;
+  var engineNodes = 0;
+  var engineTime = 0;
+  var engineHashfull = 0;
+  // Predicted opponent reply arrow: dashed, own color, own toggle.
+  var REPLY_COLOR = "#4dd0e1";
+  var showReply = true;
+  // Session statistics: one session per game URL, player moves = bottom side of the board.
+  function sessionStorageKey() {
+    return location.hostname + location.pathname;
+  }
+  function freshSessionStats(key) {
+    return { key: key || sessionStorageKey(), moves: 0, accSum: 0, cplSum: 0, mistakes: 0, blunders: 0, result: "" };
+  }
+  var sessionStats = freshSessionStats();
+  var pendingStatsMove = null;
+  var sessionLoaded = false;
+  var sessionTouched = false;
+  var sessionStartChecked = false;
   function fenKey(fen) {
     return fen ? fen.split(" ").slice(0, 4).join(" ") : "";
   }
@@ -5349,6 +5378,29 @@ textarea:focus{border-color:var(--accent);outline:none}
 .qc-priv-input{max-width:128px}.qc-priv-input::placeholder{color:var(--muted-2)}
 .qc-priv-input:focus,.qc-priv-select:focus{border-color:var(--accent);outline:none}
 .qc-title-badge{font-size:10px;font-weight:800;padding:1px 5px;border-radius:2px;margin-right:4px;vertical-align:middle;letter-spacing:.3px;display:inline-block}
+/* ENGINE STATUS */
+#engine-status{display:flex;align-items:center;gap:5px;margin-top:6px;min-width:0;font:600 10px/1.3 Inter,"Segoe UI",sans-serif;color:var(--muted);letter-spacing:.1px;cursor:default;white-space:nowrap;overflow:hidden}
+#engine-status .es-dot{width:5px;height:5px;border-radius:50%;flex:0 0 auto;background:var(--muted-2);transition:background .15s,box-shadow .15s}
+#engine-status[data-phase="starting"] .es-dot,#engine-status[data-phase="ready"] .es-dot{background:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+#engine-status[data-phase="searching"] .es-dot{background:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);animation:esPulse 1s ease-in-out infinite}
+#engine-status[data-phase="error"] .es-dot{background:#fa412d;box-shadow:0 0 0 2px rgba(250,65,45,.22)}
+#engine-status[data-phase="searching"] #engine-state{color:var(--accent)}
+#engine-status .es-sep{color:var(--muted-2);opacity:.6}
+#engine-depth,#engine-nps{font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+@keyframes esPulse{0%,100%{opacity:1}50%{opacity:.35}}
+/* SESSION */
+.session-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0 2px}
+.sess{display:flex;flex-direction:column;gap:3px;padding:7px 9px;border:1px solid var(--line-soft);border-radius:9px;background:var(--surface-2);min-width:0}
+.sess span{font-size:9.5px;line-height:1.2;color:var(--muted-2);letter-spacing:.2px}
+.sess b{font:750 14px/1.1 Inter,"Segoe UI",sans-serif;color:var(--text-strong);font-variant-numeric:tabular-nums}
+.sess-wdl{padding:8px 0 5px}
+.sess-wdl-vals{font:700 11.5px/1.2 Inter,"Segoe UI",sans-serif;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.sess-wdl-vals[data-result="w"]{color:var(--accent)}
+.sess-wdl-vals[data-result="l"]{color:#fa412d}
+.sess-wdl-vals[data-result="d"]{color:var(--text-strong)}
+.session-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:2px 0 8px}
+.session-foot .hint{flex:1 1 auto;padding:0}
+.leg-dash{width:12px !important;height:0 !important;border-radius:0 !important;border-top:2px dashed #4dd0e1;background:transparent !important}
 </style>
 <section>
 <header class="pf-head" title="Drag to move. Double-click to reset position.">
@@ -5478,6 +5530,14 @@ textarea:focus{border-color:var(--accent);outline:none}
       <span id="move-score"></span>
     </div>
     <div id="evalbar"><div id="evalfill"></div></div>
+    <div id="engine-status" data-phase="idle" role="status" title="Engine idle">
+      <span class="es-dot" aria-hidden="true"></span>
+      <span id="engine-state">Idle</span>
+      <span class="es-sep" aria-hidden="true">\xB7</span>
+      <span id="engine-depth">d0</span>
+      <span class="es-sep" aria-hidden="true">\xB7</span>
+      <span id="engine-nps">0 kN/s</span>
+    </div>
     <div id="action"></div>
     <div id="tactic" role="status"></div>
     <div id="promotion" hidden role="status"></div>
@@ -5550,6 +5610,18 @@ textarea:focus{border-color:var(--accent);outline:none}
           <p id="continuation"></p>
         </div>
       </details>
+
+      <div class="group-label">Session <span class="gl-right" id="session-right"></span></div>
+      <div class="card">
+        <div class="session-grid">
+          <div class="sess"><span>Accuracy</span><b id="sess-acc">\u2014</b></div>
+          <div class="sess"><span>Avg CPL</span><b id="sess-cpl">\u2014</b></div>
+          <div class="sess"><span>Mistakes</span><b id="sess-mis">0</b></div>
+          <div class="sess"><span>Blunders</span><b id="sess-bl">0</b></div>
+        </div>
+        <div class="row sess-wdl"><span>W / D / L</span><span class="sess-wdl-vals" id="sess-wdl" data-result="">0 / 0 / 0</span></div>
+        <div class="session-foot"><span class="hint">Only your moves with an engine evaluation before and after are counted.</span><button class="mini-btn" id="session-reset" type="button">Reset</button></div>
+      </div>
     </div>
 
     <div class="tab-panel" role="tabpanel" id="panel-board" aria-labelledby="tab-board" data-panel="board" hidden>
@@ -5557,12 +5629,14 @@ textarea:focus{border-color:var(--accent);outline:none}
       <div class="card">
         <div class="row"><span>Highlights</span><input id="overlay" class="sw" type="checkbox" checked></div>
         <div class="row" title="Show up to two alternative engine moves as extra arrows"><span>Show alternatives</span><input id="arrow-alts" class="sw" type="checkbox" checked></div>
+        <div class="row" title="Show the predicted opponent reply from the engine line as a dashed cyan arrow"><span>Predicted reply</span><input id="arrow-reply" class="sw" type="checkbox" checked></div>
         <div class="row" title="Maximum number of arrows: main move plus alternatives"><span>Arrows</span><div class="seg" id="arrow-count" role="group" aria-label="Number of arrows"><button type="button" data-arrow-count="1" aria-pressed="false">1</button><button type="button" data-arrow-count="2" aria-pressed="false">2</button><button type="button" data-arrow-count="3" class="active" aria-pressed="true">3</button></div></div>
         <div class="row" title="Arrow style"><span>Arrow style</span><select id="arrow-style" aria-label="Arrow style"><option value="classic" selected>Classic</option><option value="thin">Thin</option><option value="bold">Bold</option><option value="dashed">Dashed</option><option value="neon">Neon</option></select></div>
         <div class="legend">
           <span><span class="leg-dot" style="background:var(--accent)"></span>Move</span>
           <span><span class="leg-dot" style="background:var(--arrow-2)"></span>Alt 2</span>
           <span><span class="leg-dot" style="background:var(--arrow-3)"></span>Alt 3</span>
+          <span><span class="leg-dot leg-dash"></span>Reply</span>
           <span><span class="leg-dot" style="background:var(--danger)"></span>Destination</span>
         </div>
       </div>
@@ -5630,6 +5704,7 @@ textarea:focus{border-color:var(--accent);outline:none}
           <span><span class="leg-dot" style="background:var(--accent)"></span>Move</span>
           <span><span class="leg-dot" style="background:var(--arrow-2)"></span>Alt 2</span>
           <span><span class="leg-dot" style="background:var(--arrow-3)"></span>Alt 3</span>
+          <span><span class="leg-dot leg-dash"></span>Reply</span>
           <span><span class="leg-dot" style="background:var(--danger)"></span>Destination</span>
         </div>
       </div>
@@ -5759,6 +5834,7 @@ textarea:focus{border-color:var(--accent);outline:none}
       } catch (error) {
         if (!data.stop && revision === requestRevision) {
           engineFailed = true;
+          enginePhase = "error";
           status = String(error);
           lines.clear();
           source.dataset.square = "";
@@ -5789,6 +5865,15 @@ textarea:focus{border-color:var(--accent);outline:none}
     source.dataset.square = "";
     dest.dataset.square = "";
     analysisSettled = false;
+    enginePhase = "idle";
+    engineDepth = 0;
+    engineTargetDepth = 0;
+    engineSeldepth = 0;
+    engineNps = 0;
+    engineNodes = 0;
+    engineTime = 0;
+    engineHashfull = 0;
+    renderEngineStatus();
     draw();
     drawArrow();
   }
@@ -6058,7 +6143,8 @@ textarea:focus{border-color:var(--accent);outline:none}
     const allItems = analysisSettled ? moveItems() : [];
     drawOverlay(allItems);
     const items = pickArrowItems(allItems);
-    if (streamProof || !showArrow || !board || !board.isConnected || !allowedPage(location.pathname) || !items.length) {
+    const replyUci = analysisSettled && items.length ? predictedReplyUci() : "";
+    if (streamProof || !showArrow || !board || !board.isConnected || !allowedPage(location.pathname) || (!items.length && !replyUci)) {
       hideArrowCanvas();
       return;
     }
@@ -6080,7 +6166,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     const sig = [
       Math.round(r.left * 100) / 100, Math.round(r.top * 100) / 100,
       Math.round(r.width * 100) / 100, Math.round(r.height * 100) / 100,
-      flipped ? 1 : 0, styleId, palette.join(","), dpr, vw, vh,
+      flipped ? 1 : 0, styleId, palette.join(","), dpr, vw, vh, REPLY_COLOR, replyUci,
       items.map((it) => `${it.slot}:${it.move}:${it.rank || 0}:${it.selected ? 1 : 0}`).join("|")
     ].join(";");
     if (arrowFrameSig === sig && arrowCanvas.style.display === "block" && arrowCanvas.width === pxW && arrowCanvas.height === pxH) return;
@@ -6103,42 +6189,36 @@ textarea:focus{border-color:var(--accent);outline:none}
       const box = squareBox(sq, flipped);
       return { x: r.left + (box.x + 6.25) / 100 * r.width, y: r.top + (box.y + 6.25) / 100 * r.height };
     };
-    // alternatives first (lowest rank at the very back), chosen move last so it stays on top
-    for (let i = items.length - 1; i >= 0; i--) {
-      const item = items[i];
-      const main = item.slot === 0;
-      const color = main ? palette[0] : (palette[item.slot] || palette[1]);
-      const lineWidth = Math.max(1.5, (main ? style.widthMain : style.widthAlt) * scale);
-      const headLen = Math.max(7, (main ? style.headMain : style.headAlt) * scale);
-      const from = centerOf(item.move.slice(0, 2));
-      const to = centerOf(item.move.slice(2, 4));
+    const paintArrow = (uci, color, lineWidth, headLen, alpha, dash, glow, shadowAmt) => {
+      const from = centerOf(uci.slice(0, 2));
+      const to = centerOf(uci.slice(2, 4));
       const dx = to.x - from.x, dy = to.y - from.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 1) continue;
+      if (dist < 1) return;
       const ux = dx / dist, uy = dy / dist;
       const px = -uy, py = ux;
       const notch = headLen * 0.82;
       const backX = to.x - ux * headLen, backY = to.y - uy * headLen;
       const half = headLen * 0.52;
       ctx.save();
-      ctx.globalAlpha = main ? style.alphaMain : style.alphaAlt;
+      ctx.globalAlpha = alpha;
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      if (style.glow) {
+      if (glow) {
         ctx.shadowColor = color;
-        ctx.shadowBlur = style.glow * scale;
+        ctx.shadowBlur = glow * scale;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = 0;
       } else {
         ctx.shadowColor = "rgba(0,0,0,.32)";
-        ctx.shadowBlur = (style.shadow || 0) * scale;
+        ctx.shadowBlur = (shadowAmt || 0) * scale;
         ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = (style.shadow ? 1.2 : 0) * scale;
+        ctx.shadowOffsetY = (shadowAmt ? 1.2 : 0) * scale;
       }
       // shaft: straight line with a rounded tail, tucked under the arrowhead notch
-      ctx.setLineDash(style.dash ? style.dash.map((v) => v * scale) : []);
+      ctx.setLineDash(dash ? dash.map((v) => v * scale) : []);
       ctx.lineWidth = lineWidth;
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
@@ -6154,6 +6234,17 @@ textarea:focus{border-color:var(--accent);outline:none}
       ctx.closePath();
       ctx.fill();
       ctx.restore();
+    };
+    // predicted opponent reply: dashed cyan, drawn behind the main/alternative arrows
+    if (replyUci) paintArrow(replyUci, REPLY_COLOR, Math.max(1.5, 6 * scale), Math.max(7, 18 * scale), 0.95, [9, 7], 0, 2);
+    // alternatives first (lowest rank at the very back), chosen move last so it stays on top
+    for (let i = items.length - 1; i >= 0; i--) {
+      const item = items[i];
+      const main = item.slot === 0;
+      const color = main ? palette[0] : (palette[item.slot] || palette[1]);
+      const lineWidth = Math.max(1.5, (main ? style.widthMain : style.widthAlt) * scale);
+      const headLen = Math.max(7, (main ? style.headMain : style.headAlt) * scale);
+      paintArrow(item.move, color, lineWidth, headLen, main ? style.alphaMain : style.alphaAlt, style.dash, style.glow, style.shadow);
     }
   }
 
@@ -6428,6 +6519,8 @@ textarea:focus{border-color:var(--accent);outline:none}
   function syncArrowControls() {
     const alts = _elReal("arrow-alts");
     if (alts) alts.checked = showAlternatives;
+    const reply = _elReal("arrow-reply");
+    if (reply) reply.checked = showReply;
     const count = arrowCountId(arrowCount);
     shadow.querySelectorAll("[data-arrow-count]").forEach((btn) => {
       const on = Number(btn.dataset.arrowCount) === count;
@@ -6478,8 +6571,74 @@ textarea:focus{border-color:var(--accent);outline:none}
       render();
     }
   }
+  // ---- Engine status row (hero) ----
+  var ENGINE_PHASE_LABEL = { idle: "Idle", starting: "Starting", searching: "Searching", ready: "Ready", error: "Error" };
+  function engineStateLabel() {
+    return ENGINE_PHASE_LABEL[enginePhase] || "Idle";
+  }
+  function formatKnps(nps) {
+    const n = Math.max(0, Number(nps) || 0);
+    if (!n) return "0 kN/s";
+    if (n >= 1e5) return Math.round(n / 1e3) + " kN/s";
+    return (n / 1e3).toFixed(1) + " kN/s";
+  }
+  function formatNodes(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+    return String(n);
+  }
+  function engineDepthLabel() {
+    if (!engineDepth) return "d0";
+    return engineTargetDepth && engineTargetDepth > 0 ? `d${engineDepth}/${engineTargetDepth}` : `d${engineDepth}`;
+  }
+  function engineStatusSnapshot() {
+    return {
+      backend: engineBackend || "",
+      phase: enginePhase,
+      state: engineStateLabel(),
+      depth: engineDepth,
+      targetDepth: engineTargetDepth,
+      seldepth: engineSeldepth,
+      nps: engineNps,
+      nodes: engineNodes,
+      time: engineTime,
+      hashfull: engineHashfull
+    };
+  }
+  function setTranslatedText(node, text) {
+    if (!node || typeof node.textContent !== "string") return;
+    if (node.textContent === text) return;
+    if (lang === "ru" && node.textContent === ruTranslate(text)) return;
+    node.textContent = text;
+  }
+  function renderEngineStatus() {
+    const box = _elReal("engine-status");
+    if (!box) return;
+    box.dataset.phase = enginePhase;
+    setTranslatedText(_elReal("engine-state"), engineStateLabel());
+    setTranslatedText(_elReal("engine-depth"), engineDepthLabel());
+    setTranslatedText(_elReal("engine-nps"), formatKnps(engineNps));
+    const tr = (s) => lang === "ru" ? ruTranslate(s) : s;
+    const parts = [];
+    parts.push(`${tr("Engine")}: Stockfish${engineBackend ? " \xB7 " + engineBackend : " \xB7 " + tr("not started yet")}`);
+    parts.push(`${tr("State")}: ${tr(engineStateLabel())}${engineDepth ? " \xB7 " + tr("depth") + " " + engineDepth : ""}${engineTargetDepth ? (engineDepth ? " / " + engineTargetDepth : " \xB7 " + tr("target depth") + " " + engineTargetDepth) : ""}${engineSeldepth ? " \xB7 seldepth " + engineSeldepth : ""}`);
+    parts.push(`${tr("Speed")}: ${formatKnps(engineNps)}${engineNodes ? " \xB7 " + formatNodes(engineNodes) + " " + tr("nodes") : ""}${engineTime ? " \xB7 " + (engineTime / 1e3).toFixed(2) + " " + tr("sec") : ""}`);
+    if (engineHashfull) parts.push(`${tr("Hash")}: ${(engineHashfull / 10).toFixed(1)}%`);
+    const title = parts.join("\n");
+    if (box.title !== title) box.title = title;
+  }
+  function predictedReplyUci() {
+    if (!showReply || !current || !selectedLine || !Array.isArray(selectedLine.pv) || selectedLine.pv.length < 2) return "";
+    try {
+      const pv = legalPV(current, selectedLine.pv.slice(0, 2));
+      return pv.length === 2 ? pv[1].uci : "";
+    } catch {
+      return "";
+    }
+  }
   function render() {
     host.dataset.fen = current;
+    renderEngineStatus();
     updateDragSpeedLabel();
     host.dataset.mode = mode;
     host.dataset.focus = studyFocus;
@@ -6559,6 +6718,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     // move score
     if (el("move-score") && selectedLine) { el("move-score").textContent = scoreLabel(selectedLine, current ? current.split(" ")[1] : "w"); }
     else if (el("move-score")) { el("move-score").textContent = ""; }
+    renderSession();
   }
   function beginEngineSearch() {
     const c = tracker.chess ?? new Chess(current);
@@ -6575,6 +6735,14 @@ textarea:focus{border-color:var(--accent);outline:none}
     searchWatchdog = setTimeout(() => finishStalledSearch(token), budget);
     status = "Analyzing\u2026";
     const sendDepth = urgent ? Math.max(1, 8 - (MODES[mode].depthBoost || 0)) : depth;
+    enginePhase = "starting";
+    engineDepth = 0;
+    engineTargetDepth = sendDepth;
+    engineSeldepth = 0;
+    engineNps = 0;
+    engineNodes = 0;
+    engineTime = 0;
+    engineHashfull = 0;
     command({ id: revision, fen: current, depth: sendDepth, mode });
     render();
   }
@@ -6595,12 +6763,21 @@ textarea:focus{border-color:var(--accent);outline:none}
     selectedLine = void 0;
     sacrifice = void 0;
     styleNote = book.note;
+    enginePhase = "ready";
+    engineDepth = 0;
+    engineTargetDepth = 0;
+    engineSeldepth = 0;
+    engineNps = 0;
+    engineNodes = 0;
+    engineTime = 0;
+    engineHashfull = 0;
     host.dataset.moveSource = "opening";
     host.dataset.recordedGame = "";
     host.dataset.engine = "opening-book";
     source.dataset.square = book.move.slice(0, 2);
     dest.dataset.square = book.move.slice(2, 4);
     status = "Opening book move ready";
+    finalizePendingStats(null, fenKey(current));
     render();
     draw();
     drawArrow();
@@ -6622,6 +6799,13 @@ textarea:focus{border-color:var(--accent);outline:none}
     const c = tracker.chess ?? new Chess(current);
     if (c.isGameOver()) {
       status = c.isCheckmate() ? "Checkmate" : c.isStalemate() ? "Stalemate" : c.isThreefoldRepetition() ? "Draw by repetition" : "Draw / game over";
+      let terminalWhite = null;
+      try {
+        const winner = gameTerminalWinner(c);
+        terminalWhite = winner === "draw" ? 0 : winner === "w" ? MATE_CP : winner === "b" ? -MATE_CP : null;
+      } catch {
+      }
+      finalizePendingStats(terminalWhite, fenKey(current));
       render();
       return;
     }
@@ -6706,7 +6890,8 @@ textarea:focus{border-color:var(--accent);outline:none}
         best: bestNow,
         turn: current ? `${current.split(" ")[1] === "w" ? "White" : "Black"} to move` : "",
         score: selectedLine ? scoreLabel(selectedLine, current ? current.split(" ")[1] : "w") : "",
-        streamSafe: !!streamProof
+        streamSafe: !!streamProof,
+        engine: engineStatusSnapshot()
       });
       return;
     }
@@ -6714,8 +6899,10 @@ textarea:focus{border-color:var(--accent);outline:none}
     if (streamProof) return;
     const e = { data };
     if (e.data.backend) {
+      engineBackend = String(e.data.backend);
       if (el("backend")) el("backend").textContent = `Stockfish \xB7 ${e.data.backend}`;
       host.dataset.engine = String(e.data.backend);
+      renderEngineStatus();
     }
     if (e.data.restarting) {
       lines.clear();
@@ -6724,6 +6911,14 @@ textarea:focus{border-color:var(--accent);outline:none}
       sacrifice = void 0;
       styleNote = "";
       analysisSettled = false;
+      enginePhase = "starting";
+      engineDepth = 0;
+      engineTargetDepth = 0;
+      engineSeldepth = 0;
+      engineNps = 0;
+      engineNodes = 0;
+      engineTime = 0;
+      engineHashfull = 0;
       collector = new MultiPV(current ? Math.min(3, new Chess(current).moves().length) : 3);
       source.dataset.square = "";
       dest.dataset.square = "";
@@ -6735,6 +6930,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     if (e.data.error) {
       cancel();
       engineFailed = true;
+      enginePhase = "error";
       status = String(e.data.error);
       render();
       return;
@@ -6743,6 +6939,14 @@ textarea:focus{border-color:var(--accent);outline:none}
     const line = String(e.data.line ?? "");
     const info = parseInfo(line);
     if (info && info.rank <= 3 && !info.bound && legalPV(current, info.pv).length) {
+      enginePhase = "searching";
+      engineDepth = info.depth;
+      if (info.seldepth !== void 0) engineSeldepth = info.seldepth;
+      if (info.nps !== void 0) engineNps = info.nps;
+      if (info.nodes !== void 0) engineNodes = info.nodes;
+      if (info.time !== void 0) engineTime = info.time;
+      if (info.hashfull !== void 0) engineHashfull = info.hashfull;
+      renderEngineStatus();
       const complete = collector.push(info);
       if (!complete) return;
       lines = new Map(complete.map((line2) => [line2.rank, line2]));
@@ -6758,6 +6962,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     clearTimeout(searchWatchdog);
     searchWatchdog = 0;
     searchInFlight = false;
+    enginePhase = "ready";
     const humanAuto = humanMode && autoMoveEnabled;
     const humanity = mode === "stealth" ? (humanAuto ? 75 : 70) : (humanAuto ? 62 : 0);
     const pick = chooseRecommendation(current, mode, uci, [...lines.values()], humanity, studyFocus);
@@ -6778,8 +6983,10 @@ textarea:focus{border-color:var(--accent);outline:none}
       scheduleAutoMove();
     } else {
       engineFailed = true;
+      enginePhase = "error";
       status = "No legal engine line";
     }
+    finalizePendingStats(lineWhiteCp([...lines.values()].sort((a, b) => a.rank - b.rank)[0], current.split(" ")[1]), fenKey(current));
     draw();
     render();
     drawArrow();
@@ -6801,6 +7008,187 @@ textarea:focus{border-color:var(--accent);outline:none}
     draw();
     drawArrow();
   });
+  // ---- Session statistics (per game URL; player = bottom side of the board) ----
+  var MATE_CP = 2000;
+  var STATS_CPL_CAP = 1000;
+  function sanitizeSessionStats(raw) {
+    if (!raw || typeof raw !== "object" || raw.key !== sessionStorageKey()) return null;
+    const moves = Math.max(0, Math.floor(Number(raw.moves) || 0));
+    const clamp = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
+    return {
+      key: raw.key,
+      moves,
+      accSum: clamp(raw.accSum, moves * 100),
+      cplSum: clamp(raw.cplSum, moves * STATS_CPL_CAP),
+      mistakes: Math.floor(clamp(raw.mistakes, moves)),
+      blunders: Math.floor(clamp(raw.blunders, moves)),
+      result: ["w", "d", "l"].includes(raw.result) ? raw.result : ""
+    };
+  }
+  function saveSessionStats() {
+    if (!sessionLoaded) return;
+    try {
+      Promise.resolve(chrome.storage.local.set({ sessionStats: { ...sessionStats } })).catch(() => {});
+    } catch {
+    }
+  }
+  function resetSessionStats(persist = true) {
+    sessionStats = freshSessionStats();
+    pendingStatsMove = null;
+    sessionTouched = true;
+    renderSession();
+    if (persist) {
+      try {
+        Promise.resolve(chrome.storage.local.set({ sessionStats: { ...sessionStats } })).catch(() => {});
+      } catch {
+      }
+    }
+  }
+  function renderSession() {
+    const moves = sessionStats.moves;
+    setTranslatedText(_elReal("sess-acc"), moves ? (sessionStats.accSum / moves).toFixed(1) + "%" : "\u2014");
+    setTranslatedText(_elReal("sess-cpl"), moves ? String(Math.round(sessionStats.cplSum / moves)) : "\u2014");
+    setTranslatedText(_elReal("sess-mis"), String(sessionStats.mistakes));
+    setTranslatedText(_elReal("sess-bl"), String(sessionStats.blunders));
+    const r = sessionStats.result;
+    setTranslatedText(_elReal("sess-wdl"), `${r === "w" ? 1 : 0} / ${r === "d" ? 1 : 0} / ${r === "l" ? 1 : 0}`);
+    const wdl = _elReal("sess-wdl");
+    if (wdl && wdl.dataset.result !== (r || "")) wdl.dataset.result = r || "";
+    let movesText = "";
+    if (moves) {
+      if (lang === "ru") {
+        const m10 = moves % 10, m100 = moves % 100;
+        const word = m10 === 1 && m100 !== 11 ? "ход" : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "хода" : "ходов";
+        movesText = `${moves} ${word}`;
+      } else {
+        movesText = `${moves} ${moves === 1 ? "move" : "moves"}`;
+      }
+    }
+    setTranslatedText(_elReal("session-right"), movesText);
+  }
+  function lineWhiteCp(line, turn) {
+    if (!line) return null;
+    const sign = turn === "w" ? 1 : -1;
+    if (line.mate !== void 0) {
+      const m = Math.max(1, Math.abs(Number(line.mate) || 1));
+      const mag = MATE_CP - Math.min(20, m) * 20;
+      return (line.mate * sign > 0 ? 1 : -1) * mag;
+    }
+    if (line.cp !== void 0) return Number(line.cp) * sign;
+    return null;
+  }
+  function cpToWinPercent(cp) {
+    return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+  }
+  function gameTerminalWinner(c) {
+    if (!c) return "";
+    try {
+      if (c.isCheckmate()) return c.turn() === "w" ? "b" : "w";
+      if (c.isStalemate() || c.isInsufficientMaterial() || c.isThreefoldRepetition() || (typeof c.isDrawByFiftyMoves === "function" && c.isDrawByFiftyMoves()) || c.isDraw()) return "draw";
+    } catch {
+    }
+    return "";
+  }
+  function readDomResult(player) {
+    const selectors = [
+      '[class*="game-result"]', '[class*="result-title"]', '[class*="game-over"]', '[class*="gameover"]',
+      '[data-cy*="result"]', '[data-testid*="result"]', ".board-result", ".game-review-buttons",
+      ".game__status", ".status", ".result", '[class*="result-modal"]', '[class*="result-row"]'
+    ];
+    let nodes;
+    try {
+      nodes = document.querySelectorAll(selectors.join(","));
+    } catch {
+      return "";
+    }
+    for (const el2 of nodes) {
+      if (host.contains(el2)) continue;
+      let visible = false;
+      try { visible = el2.getClientRects().length > 0; } catch {}
+      if (!visible) continue;
+      let clickable = null;
+      try { clickable = el2.closest("button, a, [role='button'], nav, aside"); } catch {}
+      if (clickable) {
+        let modal = null;
+        try { modal = el2.closest("[class*='game-over'], [class*='gameover'], [class*='result-modal'], dialog"); } catch {}
+        if (!modal) continue;
+      }
+      const text = (el2.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (!text || text.length > 240) continue;
+      let r = "";
+      if (/\bwhite\s+(?:won|wins)\b/.test(text) || /\b1\s*[-\u2013]\s*0\b/.test(text)) r = "w";
+      else if (/\bblack\s+(?:won|wins)\b/.test(text) || /\b0\s*[-\u2013]\s*1\b/.test(text)) r = "b";
+      else if (/\bwhite\s+(?:resigned|forfeited|timed out|ran out of time)\b/.test(text)) r = "b";
+      else if (/\bblack\s+(?:resigned|forfeited|timed out|ran out of time)\b/.test(text)) r = "w";
+      else if (/\byou\s+(?:won|win)\b/.test(text)) r = player;
+      else if (/\byou\s+(?:lost|lose|resigned|forfeited|timed out|ran out of time)\b/.test(text)) r = player === "w" ? "b" : "w";
+      else if (/\b(?:draw|drawn|stalemate|repetition|insufficient material)\b/.test(text) || /\b1\/2\b/.test(text) || /\u00bd\s*[-\u2013]\s*\u00bd/.test(text)) r = "draw";
+      if (r) return r;
+    }
+    return "";
+  }
+  function detectGameResult() {
+    if (sessionStats.result) return sessionStats.result;
+    const player = flipped ? "b" : "w";
+    let winner = "";
+    try { winner = gameTerminalWinner(tracker.chess); } catch {}
+    if (!winner) winner = readDomResult(player);
+    if (!winner) return "";
+    return winner === "draw" ? "d" : winner === player ? "w" : "l";
+  }
+  function updateSessionResult() {
+    if (sessionStats.result) return;
+    const r = detectGameResult();
+    if (!r) return;
+    sessionStats.result = r;
+    sessionTouched = true;
+    saveSessionStats();
+    renderSession();
+  }
+  function finalizePendingStats(afterWhite, positionKey) {
+    const p = pendingStatsMove;
+    if (!p) return;
+    if (!positionKey || p.afterKey !== positionKey) {
+      pendingStatsMove = null;
+      return;
+    }
+    pendingStatsMove = null;
+    if (afterWhite === null || afterWhite === void 0) return;
+    const sign = p.color === "w" ? 1 : -1;
+    const beforeCp = p.beforeWhite * sign;
+    const afterCp = afterWhite * sign;
+    const loss = Math.max(0, Math.min(STATS_CPL_CAP, beforeCp - afterCp));
+    const diff = Math.max(0, cpToWinPercent(beforeCp) - cpToWinPercent(afterCp));
+    const accuracy = Math.min(100, Math.max(0, 103.1668 * Math.exp(-0.04354 * diff) - 3.1669));
+    sessionStats.moves += 1;
+    sessionStats.accSum += accuracy;
+    sessionStats.cplSum += loss;
+    if (loss > 300) sessionStats.blunders += 1;
+    else if (loss > 100) sessionStats.mistakes += 1;
+    sessionTouched = true;
+    saveSessionStats();
+    renderSession();
+  }
+  // Load persisted session stats once (same game URL only).
+  try {
+    if (chrome.runtime?.id) {
+      chrome.storage.local.get(["sessionStats"]).then((s) => {
+        const loaded = sanitizeSessionStats(s && s.sessionStats);
+        if (!sessionTouched && loaded && sessionStats.moves === 0 && !sessionStats.result) {
+          sessionStats = loaded;
+          renderSession();
+        }
+        sessionLoaded = true;
+        if (sessionTouched) saveSessionStats();
+      }).catch(() => {
+        sessionLoaded = true;
+      });
+    } else {
+      sessionLoaded = true;
+    }
+  } catch {
+    sessionLoaded = true;
+  }
   function tick() {
     if (streamProof) {
       overlay.style.display = "none";
@@ -6823,6 +7211,9 @@ textarea:focus{border-color:var(--accent);outline:none}
       unreadableSince = 0;
       maxClockSeen = 0;
       resetAutoPick();
+      if (sessionStats.key !== sessionStorageKey() || sessionStats.moves || sessionStats.result) resetSessionStats(true);
+      pendingStatsMove = null;
+      sessionStartChecked = false;
       current = "";
       bridgeFen = null;
       candidate = "";
@@ -6970,8 +7361,18 @@ textarea:focus{border-color:var(--accent);outline:none}
     }
     const changed = fenKey(fen) !== activePositionKey;
     const soundPrev = soundPrevFen;
-    // Back at the initial position after a game: it is a new game, so Auto openings are picked fresh.
-    if (isStartPosition(fen) && soundPrev && !isStartPosition(soundPrev)) resetAutoPick();
+    // Back at the initial position after a game: it is a new game, so Auto openings are picked fresh
+    // and the per-game session statistics start over.
+    if (isStartPosition(fen) && soundPrev && !isStartPosition(soundPrev)) {
+      resetAutoPick();
+      resetSessionStats(true);
+    }
+    // A freshly loaded page that already sits at the initial position belongs to a new game too.
+    if (!isStartPosition(fen)) sessionStartChecked = true;
+    else if (sessionLoaded && !sessionStartChecked) {
+      sessionStartChecked = true;
+      if (sessionStats.key === sessionStorageKey() && (sessionStats.moves || sessionStats.result)) resetSessionStats(true);
+    }
     const playedMoves = !fromManual && soundPrev && fenKey(soundPrev) !== fenKey(fen) ? movesBetween(soundPrev, fen) : [];
     soundPrevFen = fen;
     const prevFen = current || promotionPrevFen;
@@ -6987,7 +7388,25 @@ textarea:focus{border-color:var(--accent);outline:none}
       } catch {
       }
     }
+    // Session stats: remember the player's move and its prior evaluation until the engine
+    // settles the resulting position (moves without a prior settled evaluation are skipped).
+    if (playedMoves.length) {
+      pendingStatsMove = null;
+      if (playedMoves.length === 1 && prevFen && fenKey(prevFen) === fenKey(soundPrev) && analysisSettled) {
+        try {
+          const playerColor = flipped ? "b" : "w";
+          const side = prevFen.split(" ")[1];
+          const ranked = [...lines.values()].sort((a, b) => a.rank - b.rank);
+          const beforeWhite = lineWhiteCp(ranked[0], side);
+          if (side === playerColor && beforeWhite !== null) {
+            pendingStatsMove = { afterKey: fenKey(fen), color: playerColor, beforeWhite };
+          }
+        } catch {
+        }
+      }
+    }
     setPosition(fen);
+    updateSessionResult();
     if (!changed && status === "Waiting for board to settle" && !engineFailed) {
       if (auto) analyze();
       else {
@@ -7187,6 +7606,13 @@ textarea:focus{border-color:var(--accent);outline:none}
     syncArrowControls();
     drawArrow();
   });
+  el("arrow-reply").addEventListener("change", () => {
+    showReply = el("arrow-reply").checked;
+    save();
+    syncArrowControls();
+    drawArrow();
+  });
+  _elReal("session-reset").addEventListener("click", () => resetSessionStats(true));
   var arrowCountEl = _elReal("arrow-count");
   if (arrowCountEl) arrowCountEl.addEventListener("click", (e) => {
     const btn = e.target && e.target.closest ? e.target.closest("[data-arrow-count]") : null;
@@ -7354,7 +7780,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     setStreamProof(!streamProof);
   });
   function profileSnapshot() {
-    return { theme, customAccent, depth, mode, studyFocus, soundEnabled, soundVolume, autoMoveEnabled, showArrow, arrowStyle, arrowCount: arrowCountId(arrowCount), arrowAlternatives: showAlternatives, dragSpeedMode, dragSpeed, auto, overlayEnabled, humanMove: humanMode, opening: openingPref, whiteOpening, blackOpening, whiteCollapsed, blackCollapsed, autoCollapseColor, whiteSpeed, blackSpeed };
+    return { theme, customAccent, depth, mode, studyFocus, soundEnabled, soundVolume, autoMoveEnabled, showArrow, arrowStyle, arrowCount: arrowCountId(arrowCount), arrowAlternatives: showAlternatives, showReply, dragSpeedMode, dragSpeed, auto, overlayEnabled, humanMove: humanMode, opening: openingPref, whiteOpening, blackOpening, whiteCollapsed, blackCollapsed, autoCollapseColor, whiteSpeed, blackSpeed };
   }
   function uniqueProfileName(base) {
     for (let i = profiles.length + 1; i < 999; i++) if (!profiles.some((p) => p.name === `${base} ${i}`)) return `${base} ${i}`;
@@ -7478,6 +7904,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     arrowStyle = arrowStyleId(profile.arrowStyle);
     arrowCount = arrowCountId(profile.arrowCount);
     showAlternatives = profile.arrowAlternatives !== false;
+    showReply = profile.showReply !== false;
     dragSpeedMode = profile.dragSpeedMode === "manual" ? "manual" : "auto";
     dragSpeed = Math.max(1, Math.min(10, Number(profile.dragSpeed) || 6));
     auto = profile.auto !== false;
@@ -7504,7 +7931,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     }
   }
   function save() {
-    chrome.storage.local.set({ auto, overlayEnabled, depth, mode, studyFocus, soundEnabled, soundVolume, autoMoveEnabled, humanMove: humanMode, opening: openingPref, whiteOpening, blackOpening, whiteCollapsed, blackCollapsed, autoCollapseColor, whiteSpeed, blackSpeed, showArrow, arrowStyle, arrowCount: arrowCountId(arrowCount), arrowAlternatives: showAlternatives, dragSpeedMode, dragSpeed, streamProof, theme, customAccent, panelPos, profiles, activeProfile });
+    chrome.storage.local.set({ auto, overlayEnabled, depth, mode, studyFocus, soundEnabled, soundVolume, autoMoveEnabled, humanMove: humanMode, opening: openingPref, whiteOpening, blackOpening, whiteCollapsed, blackCollapsed, autoCollapseColor, whiteSpeed, blackSpeed, showArrow, arrowStyle, arrowCount: arrowCountId(arrowCount), arrowAlternatives: showAlternatives, showReply, dragSpeedMode, dragSpeed, streamProof, theme, customAccent, panelPos, profiles, activeProfile });
   }
   // load privacy settings on startup
   try {
@@ -7535,7 +7962,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     var el3 = shadow.getElementById(id); if (el3) el3.addEventListener('input', qcSavePrivacy);
   });
 
-  chrome.storage.local.get(["auto", "overlayEnabled", "depth", "mode", "studyFocus", "soundEnabled", "soundVolume", "autoMoveEnabled", "humanMove", "opening", "whiteOpening", "blackOpening", "whiteCollapsed", "blackCollapsed", "autoCollapseColor", "whiteSpeed", "blackSpeed", "showArrow", "arrowStyle", "arrowCount", "arrowAlternatives", "dragSpeedMode", "dragSpeed", "streamProof", "theme", "customAccent", "panelPos", "profiles", "activeProfile"]).then((s) => {
+  chrome.storage.local.get(["auto", "overlayEnabled", "depth", "mode", "studyFocus", "soundEnabled", "soundVolume", "autoMoveEnabled", "humanMove", "opening", "whiteOpening", "blackOpening", "whiteCollapsed", "blackCollapsed", "autoCollapseColor", "whiteSpeed", "blackSpeed", "showArrow", "arrowStyle", "arrowCount", "arrowAlternatives", "showReply", "dragSpeedMode", "dragSpeed", "streamProof", "theme", "customAccent", "panelPos", "profiles", "activeProfile"]).then((s) => {
     auto = s.auto !== false;
     overlayEnabled = s.overlayEnabled !== false;
     depth = Math.max(1, Math.min(40, Number(s.depth) || 16));
@@ -7561,6 +7988,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     arrowStyle = arrowStyleId(s.arrowStyle);
     arrowCount = arrowCountId(s.arrowCount);
     showAlternatives = s.arrowAlternatives !== false;
+    showReply = s.showReply !== false;
     dragSpeedMode = s.dragSpeedMode === "manual" ? "manual" : "auto";
     dragSpeed = Math.max(1, Math.min(10, Number(s.dragSpeed) || 6));
     theme = themeId(s.theme);
@@ -7634,7 +8062,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     "Mode": "cat_mode", "Focus": "cat_focus", "Opening": "cat_opening", "Engine": "cat_engine",
     "Board overlays": "cat_overlays", "Cursor & moves": "cat_cursor", "Stream": "cat_stream",
     "Theme": "cat_theme", "Accent": "cat_accent", "Shortcuts": "cat_shortcuts",
-    "Legend": "cat_legend", "Credits": "cat_credits"
+    "Legend": "cat_legend", "Credits": "cat_credits", "Session": "cat_session"
   };
   function catKeyFor(title) {
     return "cat-" + String(title).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -7701,7 +8129,14 @@ textarea:focus{border-color:var(--accent);outline:none}
   var I18N_RU = {
     "Play": "Игра", "Board": "Доска", "Style": "Стиль", "About": "О нас",
     "Auto-Move": "Авто-ход", "Sound": "Звук", "Arrow": "Стрелка", "Analyze": "Анализ",
-    "Mode": "Режим", "Focus": "Фокус", "Opening": "Дебют", "Engine": "Движок",
+    "Mode": "Режим", "Focus": "Фокус", "Opening": "Дебют", "Engine": "Движок", "Session": "Сессия",
+    "Accuracy": "Точность", "Avg CPL": "Средний CPL", "Mistakes": "Ошибки", "Blunders": "Зевки",
+    "W / D / L": "В / Н / П",
+    "Only your moves with an engine evaluation before and after are counted.": "Учитываются только ваши ходы с оценкой движка до и после хода.",
+    "Predicted reply": "Предсказанный ответ", "Reply": "Ответ",
+    "Idle": "Ожидание", "Starting": "Запуск", "Searching": "Поиск", "Ready": "Готов", "Error": "Ошибка",
+    "State": "Состояние", "Speed": "Скорость", "Hash": "Хеш", "not started yet": "ещё не запущен",
+    "depth": "глубина", "target depth": "целевая глубина", "nodes": "узлов", "sec": "с",
     "Board overlays": "Подсветка доски", "Cursor & moves": "Курсор и ходы", "Stream": "Стрим",
     "Theme": "Тема", "Accent": "Акцент", "Sound": "Звук", "Language": "Язык",
     "Shortcuts": "Горячие клавиши", "Legend": "Легенда", "Credits": "Авторы",
@@ -7846,6 +8281,8 @@ textarea:focus{border-color:var(--accent);outline:none}
     syncLangSeg();
     if (lang === "ru") applyLanguageRu(shadow);
     else restoreLanguageEn(shadow);
+    renderEngineStatus();
+    renderSession();
     if (persist !== false) { try { chrome.storage.local.set({ lang }); } catch (e) {} }
   }
   var i18nTimer = null;

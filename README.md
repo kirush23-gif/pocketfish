@@ -1,6 +1,6 @@
 # PocketFish — Chess Vision Assistant
 
-**Version 4.0.0** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com)
+**Version 4.1.0** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com)
 
 PocketFish is an in-page chess assistant for chess.com. It reads the live board, runs a local Stockfish engine, draws the best move and alternative arrows directly on the board, shows move-quality badges, opening-book moves, coaching hints, and a compact 320 px panel.
 
@@ -11,7 +11,10 @@ PocketFish is an in-page chess assistant for chess.com. It reads the live board,
 ## ✨ Features / Возможности
 
 - **Up to 3 arrows** — the main move in the accent colour, plus up to two ranked alternatives (`Alt 2`, `Alt 3`). Toggle alternatives and pick 1/2/3 arrows.
+- **Predicted reply arrow** — dashed cyan arrow (`#4dd0e1`) for the opponent's expected answer from the engine line (`PV[1]`), on by default, with its own **Reply** toggle in **Board** (also saved in profiles). It is not counted in the 1/2/3 arrow limit, and is skipped when the line has no valid second move.
 - **5 arrow styles** — Classic, Thin, Bold, Dashed, Neon; proportional scaling, DPR-crisp canvas, drawn on the opponent's turn too.
+- **Engine status row** — live state (`Idle` / `Starting` / `Searching` / `Ready` / `Error`), depth and `kN/s` in the hero under the eval bar; hover for backend, target depth, seldepth, nodes, time and hash. The popup shows a compact `Engine: State · dX/Y · kN/s` line too.
+- **Session statistics** — collapsible **Session** card in **Play**: win%-based accuracy, average centipawn loss, mistakes, blunders and W / D / L. It counts only your moves (bottom side of the board) that had an engine evaluation before and after; persists across reloads for the same game URL and resets automatically on a new game / start position, or manually via **Reset**.
 - **Square highlights & move badges** — best / great / brilliant / mistake / blunder / checkmate markers.
 - **Opening book + Auto openings** — single book arrow, zero engine requests while in book; Auto picks a suggested opening for White/Black.
 - **14 play modes** with recommended rating ranges, engine strength, depth/time and play style (see table below).
@@ -20,7 +23,7 @@ PocketFish is an in-page chess assistant for chess.com. It reads the live board,
 - **Sound** — lightweight synthesized move / best / error cues generated with WebAudio (master **Sound** toggle and volume via profiles).
 - **Stream Safe** (`Shift+S`) — instantly hides the panel, highlights and arrows.
 - **10 themes + custom accent**, **profiles** (save/apply full setups), **collapsible categories**, and **EN / RU interface language**.
-- **Popup** with connection status, best move and theme picker.
+- **Popup** with connection status, brief engine status, best move and theme picker.
 
 ---
 
