@@ -1,6 +1,6 @@
 # PocketFish — Chess Vision Assistant
 
-**Version 4.2.0** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
+**Version 4.2.1** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
 
 PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the live board, runs a local Stockfish engine, draws the best move and alternative arrows directly on the board, shows move-quality badges, opening-book moves, coaching hints, and a compact 320 px panel.
 

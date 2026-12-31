@@ -3,6 +3,15 @@
 All notable changes to **PocketFish** are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.2.1] — 2026-12-31
+
+### Fixed
+- **Real Lichess/Chessground board parsing**: current Chessground renders `<piece class="white pawn">` without a `square-*` class and positions pieces with `transform: translate(xpx, ypx)`. PocketFish now derives the square from that transform and board orientation, fixing the live bullet/game page state `Unreadable or moving pieces`.
+- Board-status diagnostics now include the number of parsed pieces when a Chessground/chess.com board is temporarily unreadable.
+
+### Tests
+- Lichess mock board now mirrors the real Chessground DOM (transform-positioned pieces, no piece-level square classes).
+
 ## [4.2.0] — 2026-12-31
 
 ### Added

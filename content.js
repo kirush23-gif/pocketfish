@@ -3699,10 +3699,50 @@
     const src = (el2.getAttribute("src") ?? "") + " " + (el2.getAttribute("style") ?? "") + " " + getComputedStyle(el2).backgroundImage;
     return src.match(/[/\s]([wb][prnbqk])\.(?:png|svg|webp)/i)?.[1]?.toLowerCase() ?? cachedVisualCode(el2);
   }
+  function chessgroundSquareFromTransform(el2, board2, flipped2) {
+    try {
+      let x = null, y = null;
+      const inline = el2.style?.transform || "";
+      const translateMatch = inline.match(/translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px/);
+      if (translateMatch) {
+        x = Number(translateMatch[1]);
+        y = Number(translateMatch[2]);
+      } else {
+        const computed = getComputedStyle(el2).transform || "";
+        const matrixMatch = computed.match(/matrix\(([^)]+)\)/);
+        if (matrixMatch) {
+          const parts = matrixMatch[1].split(",").map((v) => Number(v.trim()));
+          if (parts.length === 6 && Number.isFinite(parts[4]) && Number.isFinite(parts[5])) {
+            x = parts[4];
+            y = parts[5];
+          }
+        }
+      }
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+      const rect = board2.getBoundingClientRect();
+      const width = board2.clientWidth || rect.width;
+      const height = board2.clientHeight || rect.height;
+      if (!width || !height) return null;
+      let xUnit = Math.max(0, Math.min(7, Math.round((x / width) * 8)));
+      let yUnit = Math.max(0, Math.min(7, Math.round((y / height) * 8)));
+      // Chessground's posToTranslate:
+      // white orientation: x=file*W/8, y=(7-rankIndex)*H/8
+      // black orientation: x=(7-file)*W/8, y=rankIndex*H/8
+      const fileIndex = flipped2 ? 7 - xUnit : xUnit;
+      const rankIndex = flipped2 ? yUnit : 7 - yUnit;
+      if (fileIndex < 0 || fileIndex > 7 || rankIndex < 0 || rankIndex > 7) return null;
+      return "abcdefgh"[fileIndex] + String(rankIndex + 1);
+    } catch {
+      return null;
+    }
+  }
   function readBoard(board2) {
     const pieces2 = /* @__PURE__ */ new Map();
     let bad = false;
     let dragging = false;
+    const cgWrap = board2.closest ? board2.closest(".cg-wrap") : null;
+    const chessgroundBlack = !!cgWrap && (cgWrap.classList.contains("orientation-black") || cgWrap.getAttribute("data-orientation") === "black");
+    const boardFlipped = board2.classList.contains("flipped") || board2.getAttribute("data-flipped") === "true" || board2.getAttribute("orientation") === "black" || chessgroundBlack;
     for (const el2 of board2.querySelectorAll(".piece, piece, [data-piece], img")) {
       if (el2.classList.contains("ghost") || el2.classList.contains("dragging")) {
         bad = true;
@@ -3721,15 +3761,16 @@
       if (numericSquare) square = `${"abcdefgh"[Number(numericSquare[1]) - 1]}${numericSquare[2]}`;
       else if (literalSquare) square = literalSquare[1] + literalSquare[2];
       else square = el2.getAttribute("data-square");
+      // Current Chessground builds <piece class="white pawn"> and positions it with
+      // transform: translate(xpx,ypx); it does not add a square-* class to the piece.
+      if (!square && el2.tagName === "PIECE") square = chessgroundSquareFromTransform(el2, board2, boardFlipped);
       if (!square || !/^[a-h][1-8]$/.test(square) || pieces2.has(square)) {
         bad = true;
         continue;
       }
       pieces2.set(square, code);
     }
-    const cgWrap = board2.closest ? board2.closest(".cg-wrap") : null;
-    const chessgroundBlack = !!cgWrap && (cgWrap.classList.contains("orientation-black") || cgWrap.getAttribute("data-orientation") === "black");
-    return { placement: bad || pieces2.size < 2 ? null : placement(pieces2), flipped: board2.classList.contains("flipped") || board2.getAttribute("data-flipped") === "true" || board2.getAttribute("orientation") === "black" || chessgroundBlack, dragging };
+    return { placement: bad || pieces2.size < 2 ? null : placement(pieces2), flipped: boardFlipped, dragging, pieceCount: pieces2.size };
   }
   function normalizeFenCandidate(fen) {
     if (typeof fen !== "string") return null;
@@ -7600,7 +7641,7 @@ textarea:focus{border-color:var(--accent);outline:none}
         current = "";
         cancel();
       }
-      boardStatus = "Unreadable or moving pieces";
+      boardStatus = `Unreadable or moving pieces · ${state.pieceCount || 0} parsed`;
       status = "Waiting for stable board";
       render();
       return;
