@@ -129,7 +129,7 @@
       }
     } catch {
       statusEl.textContent = "Not connected to this page";
-      detailEl.textContent = "On chess.com, refresh the game tab after updating the extension. This popup does not navigate you anywhere.";
+      detailEl.textContent = "On chess.com or Lichess, refresh the game/analysis tab after updating the extension. This popup does not navigate you anywhere.";
       restoreBtn.hidden = true;
       moveCard.hidden = true;
     }
@@ -146,7 +146,7 @@
     "Panel ready": "Панель готова",
     "No supported game page": "Страница игры не поддерживается",
     "Not connected to this page": "Нет подключения к этой странице",
-    "On chess.com, refresh the game tab after updating the extension. This popup does not navigate you anywhere.": "На chess.com обновите вкладку игры после обновления расширения. Это popup никуда не перенаправляет.",
+    "On chess.com or Lichess, refresh the game/analysis tab after updating the extension. This popup does not navigate you anywhere.": "На chess.com или Lichess обновите вкладку игры/анализа после обновления расширения. Это popup никуда не перенаправляет.",
     "White to move": "Белые ходят",
     "Black to move": "Чёрные ходят"
   };

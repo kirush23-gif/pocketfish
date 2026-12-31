@@ -3,6 +3,25 @@
 All notable changes to **PocketFish** are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.2.0] — 2026-12-31
+
+### Added
+- **Lichess support (MVP)**: content script and engine allowlist for `lichess.org` / `www.lichess.org`; live game routes (`/play`, `/game/<id>`, root game URLs) and `/analysis`.
+- **Chessground board adapter**: reads `<piece class="white pawn square-a2">` pieces, `square-a2` coordinates and `.cg-wrap.orientation-black`; mid-game/reload positions are seeded from Lichess's embedded `application/json` page data and URL FEN when available.
+- **Variant guard**: non-standard Lichess variants (Chess960, Crazyhouse, Atomic, Horde, King of the Hill, Three-Check, Racing Kings, etc.) show a **Standard chess only** notice and do not start engine analysis.
+- Lichess mock-board test suite covering standard analysis, flipped live play, variant blocking and RU notice output.
+
+### Changed
+- **Predicted-reply semantics reworked**: on your turn the dashed cyan arrow previews the opponent's reply from `PV[1]` together with your main/alternative arrows; on the opponent's turn the board shows **one** cyan dashed prediction of their move (raw rank-1 `PV[0]`), with no Alt 2/3 arrows and no `PV[1]` arrow predicting your next move.
+- The hero/popup now use prediction semantics on the opponent's turn: the big move and score follow the predicted opponent line, the hero move turns cyan, and the action text says it is a prediction rather than an instruction to move the opponent's piece.
+- UI/README/popup wording is now neutral across **chess.com / Lichess**.
+
+### Fixed
+- Hero move typography (`Qg4`, `g`, `Q`, etc.) no longer clips descenders/tails: increased line-height and bottom padding with `box-decoration-break: clone`.
+
+### Notes
+- Engine: **Stockfish** (GPLv3); chess logic: **chess.js** (BSD-2-Clause). Third-party notices are retained in the source bundles.
+
 ## [4.1.0] — 2026-12-31
 
 ### Added

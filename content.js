@@ -3458,7 +3458,35 @@
 
   // src/position.ts
   var START = DEFAULT_POSITION;
-  function allowedPage(path) {
+  function siteHostname() {
+    try {
+      return String(location.hostname || "").toLowerCase();
+    } catch {
+      return "";
+    }
+  }
+  function hostIsLichess(host) {
+    const h = String(host || siteHostname()).toLowerCase();
+    return h === "lichess.org" || h.endsWith(".lichess.org");
+  }
+  function hostIsChessCom(host) {
+    const h = String(host || siteHostname()).toLowerCase();
+    return h === "chess.com" || h.endsWith(".chess.com");
+  }
+  var LICHESS_NON_GAME_SEGMENTS = new Set(["training", "analysis", "broadcast", "tournament", "swiss", "simul", "study", "studies", "opening", "openings", "variant", "patron", "account", "player", "players", "inbox", "contact", "faq", "source", "mobile", "app", "editor", "paste", "import", "login", "signup", "logout", "settings", "preferences", "timeline", "search", "games", "stream", "streams", "video", "videos", "learn", "practice", "coach", "event", "events", "team", "teams", "club", "clubs", "dgt", "dev", "mod", "report", "appeal", "class", "calendar", "help", "about", "terms", "privacy", "ads", "changelog", "password", "email", "oauth", "api", "assets", "images", "fonts", "robots", "manifest", "play", "game"]);
+  function lichessPathAllowed(path) {
+    const p = String(path || "");
+    // Main supported surfaces: /play, /analysis (including /analysis/<variant>/<fen>),
+    // and explicit live-game routes /game/<id>.
+    if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play|analysis|game)(?:\/|$)/i.test(p)) return true;
+    // Lichess also serves live games from root URLs: /<8-char game id> or /<12-char full id>.
+    const m = p.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?([A-Za-z0-9]{8}|[A-Za-z0-9]{12})(?:\/(?:white|black))?\/?$/i);
+    if (m && !LICHESS_NON_GAME_SEGMENTS.has(m[1].toLowerCase())) return true;
+    return false;
+  }
+  function allowedPage(path, host) {
+    const h = String(host || siteHostname()).toLowerCase();
+    if (hostIsLichess(h)) return lichessPathAllowed(path);
     return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play|analysis|live|game|puzzles?|puzzle-rush|rush|battle|lessons?|learn|train(?:ing)?|practice|drills?|tactics?|tactical(?:-duel)?|duels?|tasks?|exercises?|study|studies|compositions?|review)(?:\/|$)/i.test(path);
   }
   function validFen(fen) {
@@ -3650,17 +3678,22 @@
   }
 
   // src/detection.ts
-  var BOARD_SELECTOR = "wc-chess-board, chess-board, .board-layout-chessboard .board, #board-single";
+  var BOARD_SELECTOR = "wc-chess-board, chess-board, .board-layout-chessboard .board, #board-single, cg-board";
   function findBoard(root = document) {
     return [...root.querySelectorAll(BOARD_SELECTOR)].filter((b) => {
       const r = b.getBoundingClientRect();
       return r.width > 120 && r.height > 120 && Math.abs(r.width - r.height) < r.width * 0.08;
     }).sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0] ?? null;
   }
+  var CHESSGROUND_PIECE_NAMES = { pawn: "p", knight: "n", bishop: "b", rook: "r", queen: "q", king: "k" };
   function pieceCode(el2) {
     const cls = el2.getAttribute("class") ?? "";
     const token = cls.match(/(?:^|\s)([wb][prnbqk])(?:\s|$)/)?.[1];
     if (token) return token;
+    // Lichess / chessground: <piece class="white pawn square-a2">.
+    const cgColor = /(?:^|\s)white(?:\s|$)/.test(cls) ? "w" : /(?:^|\s)black(?:\s|$)/.test(cls) ? "b" : "";
+    const cgTypeName = cls.match(/(?:^|\s)(pawn|knight|bishop|rook|queen|king)(?:\s|$)/)?.[1]?.toLowerCase();
+    if (cgColor && cgTypeName && CHESSGROUND_PIECE_NAMES[cgTypeName]) return cgColor + CHESSGROUND_PIECE_NAMES[cgTypeName];
     const data = el2.getAttribute("data-piece");
     if (data && /^[wb][prnbqk]$/.test(data)) return data;
     const src = (el2.getAttribute("src") ?? "") + " " + (el2.getAttribute("style") ?? "") + " " + getComputedStyle(el2).backgroundImage;
@@ -3670,7 +3703,7 @@
     const pieces2 = /* @__PURE__ */ new Map();
     let bad = false;
     let dragging = false;
-    for (const el2 of board2.querySelectorAll(".piece, [data-piece], img")) {
+    for (const el2 of board2.querySelectorAll(".piece, piece, [data-piece], img")) {
       if (el2.classList.contains("ghost") || el2.classList.contains("dragging")) {
         bad = true;
         dragging = true;
@@ -3678,18 +3711,133 @@
       }
       const code = pieceCode(el2);
       if (!code) {
-        if (el2.matches('.piece, [data-piece], [data-square], [class*="square-"]')) bad = true;
+        if (el2.matches('.piece, piece, [data-piece], [data-square], [class*="square-"]')) bad = true;
         continue;
       }
-      const n = el2.getAttribute("class")?.match(/\bsquare-([1-8])([1-8])\b/);
-      const square = n ? `${"abcdefgh"[Number(n[1]) - 1]}${n[2]}` : el2.getAttribute("data-square");
+      const cls = el2.getAttribute("class") ?? "";
+      const numericSquare = cls.match(/\bsquare-([1-8])([1-8])\b/);
+      const literalSquare = cls.match(/\bsquare-([a-h])([1-8])\b/);
+      let square = null;
+      if (numericSquare) square = `${"abcdefgh"[Number(numericSquare[1]) - 1]}${numericSquare[2]}`;
+      else if (literalSquare) square = literalSquare[1] + literalSquare[2];
+      else square = el2.getAttribute("data-square");
       if (!square || !/^[a-h][1-8]$/.test(square) || pieces2.has(square)) {
         bad = true;
         continue;
       }
       pieces2.set(square, code);
     }
-    return { placement: bad || pieces2.size < 2 ? null : placement(pieces2), flipped: board2.classList.contains("flipped") || board2.getAttribute("data-flipped") === "true" || board2.getAttribute("orientation") === "black", dragging };
+    const cgWrap = board2.closest ? board2.closest(".cg-wrap") : null;
+    const chessgroundBlack = !!cgWrap && (cgWrap.classList.contains("orientation-black") || cgWrap.getAttribute("data-orientation") === "black");
+    return { placement: bad || pieces2.size < 2 ? null : placement(pieces2), flipped: board2.classList.contains("flipped") || board2.getAttribute("data-flipped") === "true" || board2.getAttribute("orientation") === "black" || chessgroundBlack, dragging };
+  }
+  function normalizeFenCandidate(fen) {
+    if (typeof fen !== "string") return null;
+    let s = fen.trim().replace(/_/g, " ");
+    const parts = s.split(/\s+/);
+    if (parts.length === 4) s = s + " 0 1";
+    else if (parts.length === 5) s = s + " 1";
+    return validFen(s);
+  }
+  // Lichess embeds the game/analysis tree in <script type="application/json">.
+  // The script id is a per-request seed. Collect FEN-like strings once per URL, then
+  // choose the FEN whose placement matches the currently rendered chessground board.
+  var lichessFenCacheKey = "";
+  var lichessFenCandidates = [];
+  function collectLichessFenCandidates() {
+    const cacheKey = location.pathname + location.search;
+    if (cacheKey === lichessFenCacheKey) return lichessFenCandidates;
+    const found = /* @__PURE__ */ new Set();
+    const addString = (value) => {
+      if (typeof value === "string" && value.length <= 220 && value.includes("/")) found.add(value.trim());
+    };
+    try {
+      const scripts = document.querySelectorAll('script[type="application/json"]');
+      for (const script of scripts) {
+        let data = null;
+        try { data = JSON.parse(script.textContent || ""); } catch { continue; }
+        const stack = [data];
+        const seen = /* @__PURE__ */ new Set();
+        while (stack.length) {
+          const value = stack.pop();
+          if (!value || typeof value !== "object") { addString(value); continue; }
+          if (seen.has(value)) continue;
+          seen.add(value);
+          if (Array.isArray(value)) {
+            for (const item of value) stack.push(item);
+          } else {
+            for (const key of Object.keys(value)) {
+              const item = value[key];
+              if (typeof item === "string") addString(item);
+              else if (item && typeof item === "object") stack.push(item);
+            }
+          }
+        }
+      }
+      const queryFen = new URLSearchParams(location.search).get("fen");
+      if (queryFen) addString(queryFen);
+      const parts = location.pathname.split("/").filter(Boolean);
+      const analysisAt = parts.indexOf("analysis");
+      if (analysisAt >= 0) {
+        const rest = parts.slice(analysisAt + 1);
+        if (rest[0] && /^(standard|chess960|fromPosition|fromposition|kingOfTheHill|threeCheck|antichess|atomic|horde|racingKings|crazyhouse)$/i.test(rest[0])) rest.shift();
+        const pathFen = decodeURIComponent(rest.join("/")).replace(/_/g, " ");
+        if (pathFen.includes("/")) addString(pathFen);
+      }
+    } catch {
+    }
+    lichessFenCacheKey = cacheKey;
+    lichessFenCandidates = [...found];
+    return lichessFenCandidates;
+  }
+  function findLichessFen(placement2) {
+    if (!placement2 || !hostIsLichess()) return null;
+    try {
+      for (const raw of collectLichessFenCandidates()) {
+        if (raw.split(/\s+/)[0] !== placement2) continue;
+        const fen = normalizeFenCandidate(raw);
+        if (fen) return fen;
+      }
+    } catch {
+    }
+    return null;
+  }
+  function lichessVariantKey() {
+    if (!hostIsLichess()) return "standard";
+    try {
+      const scoped = document.querySelector(".round__app[class*='variant-'], main.analyse[class*='variant-'], .analyse[class*='variant-'], [data-variant]");
+      const cls = scoped?.getAttribute("class") || "";
+      const fromClass = cls.match(/variant-([a-z0-9]+)/i)?.[1];
+      if (fromClass) return fromClass.toLowerCase();
+      const dataVariant = document.querySelector("[data-variant]")?.getAttribute("data-variant");
+      if (dataVariant) return dataVariant.toLowerCase();
+      const scripts = document.querySelectorAll('script[type="application/json"]');
+      for (const script of scripts) {
+        let data = null;
+        try { data = JSON.parse(script.textContent || ""); } catch { continue; }
+        let found = "";
+        const seen = /* @__PURE__ */ new Set();
+        const walk = (v, depth) => {
+          if (found || !v || typeof v !== "object" || depth > 12 || seen.has(v)) return;
+          seen.add(v);
+          if (v.variant && typeof v.variant === "object" && typeof v.variant.key === "string") { found = v.variant.key.toLowerCase(); return; }
+          if (typeof v.variant === "string" && /^[a-z0-9]+$/i.test(v.variant)) { found = v.variant.toLowerCase(); return; }
+          for (const k of Object.keys(v)) walk(v[k], depth + 1);
+        };
+        walk(data, 0);
+        if (found) return found;
+      }
+      const pathVariant = location.pathname.match(/\/analysis\/([a-z0-9]+)(?:\/|$)/i)?.[1]?.toLowerCase();
+      if (pathVariant && pathVariant !== "pgn") return pathVariant;
+    } catch {
+    }
+    return "";
+  }
+  function lichessVariantAllowed(key) {
+    if (!hostIsLichess()) return true;
+    const k = String(key || "").toLowerCase();
+    if (!k || k === "standard" || k === "fromposition" || k === "normal") return true;
+    return false;
   }
 
   // src/uci.ts
@@ -4866,6 +5014,11 @@
   // Predicted opponent reply arrow: dashed, own color, own toggle.
   var REPLY_COLOR = "#4dd0e1";
   var showReply = true;
+  // Lichess variants are detected but intentionally unsupported in the MVP.
+  var variantKey = "";
+  var variantBlocked = false;
+  var variantBlockedAck = false;
+  var lastLichessFenRead = 0;
   // Session statistics: one session per game URL, player moves = bottom side of the board.
   function sessionStorageKey() {
     return location.hostname + location.pathname;
@@ -5088,11 +5241,16 @@ button{font-family:inherit}
 .status-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 #status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .move-num{
-  display:inline-block;max-width:100%;min-height:0;margin:4px 0 2px;padding:4px 12px 10px 16px;
-  font-size:58px;font-weight:800;line-height:1.12;letter-spacing:-2px;white-space:nowrap;
+  display:inline-block;max-width:100%;min-height:0;margin:2px 0 4px;padding:.08em .22em .28em .28em;
+  font-size:58px;font-weight:800;line-height:1.24;letter-spacing:-2px;white-space:nowrap;
   background:linear-gradient(100deg,var(--accent),var(--accent-2));
   -webkit-background-clip:text;background-clip:text;color:transparent;
   overflow:visible;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;
+}
+:host([data-turn="opponent"]) .move-num{
+  background:linear-gradient(100deg,#4dd0e1,#26c6da);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .hero-meta{display:flex;align-items:center;gap:8px;min-height:20px}
 #turn{font-size:11px;line-height:1.2;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -5401,6 +5559,11 @@ textarea:focus{border-color:var(--accent);outline:none}
 .session-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:2px 0 8px}
 .session-foot .hint{flex:1 1 auto;padding:0}
 .leg-dash{width:12px !important;height:0 !important;border-radius:0 !important;border-top:2px dashed #4dd0e1;background:transparent !important}
+.variant-notice{margin:0 0 10px;padding:10px 11px;border:1px solid rgba(255,184,77,.55);border-radius:12px;background:linear-gradient(180deg,rgba(255,184,77,.16),rgba(255,122,89,.10));color:var(--text);box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.variant-notice[hidden]{display:none !important}
+.vn-title{font:800 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffd28a;margin-bottom:5px}
+.vn-body{font:500 11.5px/1.45 Inter,system-ui,sans-serif;color:var(--text-dim)}
+.vn-body b{color:var(--text-strong);font-weight:800}
 </style>
 <section>
 <header class="pf-head" title="Drag to move. Double-click to reset position.">
@@ -5522,6 +5685,10 @@ textarea:focus{border-color:var(--accent);outline:none}
 </div>
 </header>
 <main class="pf-main">
+  <div id="variant-notice" class="variant-notice" role="status" hidden>
+    <div class="vn-title">Standard chess only</div>
+    <div class="vn-body" id="variant-body">PocketFish supports standard chess on Lichess for now. This variant is not analyzed and the engine stays off.</div>
+  </div>
   <div class="hero-card">
     <div class="hero-top"><span class="status-dot"></span><span id="status">Waiting</span></div>
     <div class="move-num" id="best">—</div>
@@ -5629,7 +5796,7 @@ textarea:focus{border-color:var(--accent);outline:none}
       <div class="card">
         <div class="row"><span>Highlights</span><input id="overlay" class="sw" type="checkbox" checked></div>
         <div class="row" title="Show up to two alternative engine moves as extra arrows"><span>Show alternatives</span><input id="arrow-alts" class="sw" type="checkbox" checked></div>
-        <div class="row" title="Show the predicted opponent reply from the engine line as a dashed cyan arrow"><span>Predicted reply</span><input id="arrow-reply" class="sw" type="checkbox" checked></div>
+        <div class="row" title="Dashed cyan prediction: on your turn it previews the opponent's reply from PV[1]; on the opponent's turn it shows their single predicted move. Not counted in the 1/2/3 arrows."><span>Predicted reply</span><input id="arrow-reply" class="sw" type="checkbox" checked></div>
         <div class="row" title="Maximum number of arrows: main move plus alternatives"><span>Arrows</span><div class="seg" id="arrow-count" role="group" aria-label="Number of arrows"><button type="button" data-arrow-count="1" aria-pressed="false">1</button><button type="button" data-arrow-count="2" aria-pressed="false">2</button><button type="button" data-arrow-count="3" class="active" aria-pressed="true">3</button></div></div>
         <div class="row" title="Arrow style"><span>Arrow style</span><select id="arrow-style" aria-label="Arrow style"><option value="classic" selected>Classic</option><option value="thin">Thin</option><option value="bold">Bold</option><option value="dashed">Dashed</option><option value="neon">Neon</option></select></div>
         <div class="legend">
@@ -5686,7 +5853,7 @@ textarea:focus{border-color:var(--accent);outline:none}
         <span class="about-logo" aria-hidden="true"></span>
         <div>
           <div class="about-title">PocketFish<span class="about-ver">v${chrome.runtime.getManifest().version}</span></div>
-          <div class="about-tag">Chess vision assistant for chess.com</div>
+          <div class="about-tag">Chess vision assistant for chess.com and Lichess</div>
         </div>
       </div>
 
@@ -5884,7 +6051,8 @@ textarea:focus{border-color:var(--accent);outline:none}
     return (fenTurn === "w" && playerIsWhite) || (fenTurn === "b" && !playerIsWhite);
   }
   function draw() {
-    drawOverlay(moveItems());
+    // Highlights/badges are player-turn only. Opponent turns use just the dashed prediction arrow.
+    drawOverlay(isPlayersTurn() ? moveItems() : []);
   }
 
   function hideOverlayNodes() {
@@ -5896,7 +6064,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     // while Stockfish is still thinking nothing is drawn, so arrows/highlights/badges never jump
     if (!analysisSettled) items = [];
     syncOverlayItems(items);
-    if (streamProof || !board || !overlayEnabled || !allowedPage(location.pathname)) {
+    if (streamProof || variantBlocked || !board || !overlayEnabled || !allowedPage(location.pathname)) {
       hideOverlayNodes();
       return;
     }
@@ -6139,12 +6307,17 @@ textarea:focus{border-color:var(--accent);outline:none}
   }
 
   function drawArrow() {
-    // only show arrows after the search is finished and the final decision is made
-    const allItems = analysisSettled ? moveItems() : [];
+    // Only show arrows after the search is finished and the final decision is made.
+    // Own turn: main + alternatives + dashed opponent-reply preview.
+    // Opponent turn: one dashed prediction only; no opponent alternatives and no PV[1]
+    // (which would otherwise predict the player's next move).
+    const playerTurn = isPlayersTurn();
+    const allItems = analysisSettled && playerTurn ? moveItems() : [];
     drawOverlay(allItems);
-    const items = pickArrowItems(allItems);
-    const replyUci = analysisSettled && items.length ? predictedReplyUci() : "";
-    if (streamProof || !showArrow || !board || !board.isConnected || !allowedPage(location.pathname) || (!items.length && !replyUci)) {
+    const items = playerTurn ? pickArrowItems(allItems) : [];
+    let replyUci = "";
+    if (analysisSettled) replyUci = playerTurn ? predictedReplyUci() : opponentPredictionUci();
+    if (streamProof || variantBlocked || !showArrow || !board || !board.isConnected || !allowedPage(location.pathname) || (!items.length && !replyUci)) {
       hideArrowCanvas();
       return;
     }
@@ -6166,7 +6339,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     const sig = [
       Math.round(r.left * 100) / 100, Math.round(r.top * 100) / 100,
       Math.round(r.width * 100) / 100, Math.round(r.height * 100) / 100,
-      flipped ? 1 : 0, styleId, palette.join(","), dpr, vw, vh, REPLY_COLOR, replyUci,
+      flipped ? 1 : 0, playerTurn ? "own" : "opp", styleId, palette.join(","), dpr, vw, vh, REPLY_COLOR, replyUci,
       items.map((it) => `${it.slot}:${it.move}:${it.rank || 0}:${it.selected ? 1 : 0}`).join("|")
     ].join(";");
     if (arrowFrameSig === sig && arrowCanvas.style.display === "block" && arrowCanvas.width === pxW && arrowCanvas.height === pxH) return;
@@ -6636,8 +6809,38 @@ textarea:focus{border-color:var(--accent);outline:none}
       return "";
     }
   }
+  // While the opponent is to move, the same cyan dashed layer becomes a single
+  // prediction of their move. Use raw MultiPV rank 1 rather than the mode/humanized
+  // selectedMove; fall back to the settled book/selected move when no PV lines exist.
+  function opponentPredictionUci() {
+    if (!showReply || !current) return "";
+    try {
+      const ranked = [...lines.values()].sort((a, b) => a.rank - b.rank);
+      const uci = ranked[0]?.pv?.[0] || selectedLine?.pv?.[0] || selectedMove || "";
+      if (!uci || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return "";
+      const pv = legalPV(current, [uci]);
+      return pv.length ? pv[0].uci : "";
+    } catch {
+      return "";
+    }
+  }
+  // Hero/popup should show the user's chosen recommendation on their turn and the
+  // raw engine prediction while the opponent is to move.
+  function heroMoveUci() {
+    if (!current) return "";
+    return isPlayersTurn() ? selectedMove : opponentPredictionUci();
+  }
+  function heroLine() {
+    if (isPlayersTurn()) return selectedLine;
+    return [...lines.values()].sort((a, b) => a.rank - b.rank)[0] || selectedLine;
+  }
   function render() {
     host.dataset.fen = current;
+    host.dataset.turn = current ? (isPlayersTurn() ? "player" : "opponent") : "";
+    const variantNotice = _elReal("variant-notice");
+    if (variantNotice) variantNotice.hidden = !variantBlocked;
+    const variantBody = _elReal("variant-body");
+    if (variantBody) variantBody.dataset.variant = variantKey || "";
     renderEngineStatus();
     updateDragSpeedLabel();
     host.dataset.mode = mode;
@@ -6646,35 +6849,46 @@ textarea:focus{border-color:var(--accent);outline:none}
     el("mode-hint").textContent = `${settings.description}. Skill ${settings.skill}/20 \xB7 depth \u2264 ${settings.depth} \xB7 ${settings.time / 1e3}s \xB7 ${settings.hash}MB hash \xB7 ${STUDY_FOCI[studyFocus].label} focus.`;
     el("status").textContent = status;
     el("board").textContent = boardStatus;
-    const pv = selectedMove && current ? legalPV(current, [selectedMove]) : [];
+    const playerTurnNow = isPlayersTurn();
+    const displayMove = heroMoveUci();
+    const displayLine = heroLine();
+    const pv = displayMove && current ? legalPV(current, [displayMove]) : [];
     const bestText = pv[0]?.san ?? "\u2014";
     el("best").textContent = bestText;
-    if (bestText !== "\u2014" && bestText !== lastBestMove) {
+    if (playerTurnNow && bestText !== "\u2014" && bestText !== lastBestMove) {
       lastBestMove = bestText;
       playSound("best");
     }
     el("turn").textContent = current ? `${current.split(" ")[1] === "w" ? "White" : "Black"} to move` : "Waiting for verified position";
     let evalPct = 50;
-    if (selectedLine) {
-      if (selectedLine.mate !== void 0) {
-        evalPct = selectedLine.mate > 0 ? 95 : 5;
-      } else if (selectedLine.cp !== void 0) {
-        const v = Math.max(-8, Math.min(8, selectedLine.cp / 100));
+    if (displayLine) {
+      if (displayLine.mate !== void 0) {
+        evalPct = displayLine.mate > 0 ? 95 : 5;
+      } else if (displayLine.cp !== void 0) {
+        const v = Math.max(-8, Math.min(8, displayLine.cp / 100));
         evalPct = 50 + v * 5;
       }
     }
     el("evalfill").style.width = `${evalPct}%`;
-    el("tactic").classList.toggle("found", !!sacrifice || host.dataset.moveSource === "opening" || !!styleNote);
-    el("tactic").textContent = styleNote || (sacrifice ? `!! Sound sacrifice candidate: ${sacrifice.san} invests a ${sacrifice.piece}. Near-best at depth ${sacrifice.depth}.` : "");
+    el("tactic").classList.toggle("found", playerTurnNow && (!!sacrifice || host.dataset.moveSource === "opening" || !!styleNote));
+    el("tactic").textContent = !playerTurnNow
+      ? (displayMove ? "Opponent prediction · not a move instruction" : "")
+      : (styleNote || (sacrifice ? `!! Sound sacrifice candidate: ${sacrifice.san} invests a ${sacrifice.piece}. Near-best at depth ${sacrifice.depth}.` : ""));
     el("tactic").title = "";
     renderOpeningHint();
     renderProfileHint();
     el("coach-panel").hidden = !current;
     if (current) {
-      const guide = coaching(current, selectedMove, selectedLine?.pv ?? [], studyFocus);
-      if (guide.promotion && selectedMove.length === 5) promotionAdvice = { from: selectedMove.slice(0, 2), to: selectedMove.slice(2, 4), color: current.split(" ")[1], message: guide.promotion, fen: current };
-      const promotion = guide.promotion || (promotionInProgress ? promotionAdvice?.message : "") || "";
-      el("action").textContent = selectedMove ? guide.action : promotionInProgress ? "Choose the promotion piece shown below." : "Waiting for a move recommendation.";
+      const guide = coaching(current, displayMove, displayLine?.pv ?? [], studyFocus);
+      if (playerTurnNow && guide.promotion && selectedMove.length === 5) promotionAdvice = { from: selectedMove.slice(0, 2), to: selectedMove.slice(2, 4), color: current.split(" ")[1], message: guide.promotion, fen: current };
+      const promotion = playerTurnNow ? (guide.promotion || (promotionInProgress ? promotionAdvice?.message : "") || "") : "";
+      if (!playerTurnNow) {
+        el("action").textContent = displayMove
+          ? "Opponent's turn — the dashed cyan arrow is a prediction of their move. Your move hints return on your turn."
+          : "Waiting for opponent prediction.";
+      } else {
+        el("action").textContent = selectedMove ? guide.action : promotionInProgress ? "Choose the promotion piece shown below." : "Waiting for a move recommendation.";
+      }
       el("promotion").textContent = promotion;
       el("promotion").hidden = !promotion;
       el("study-note").textContent = guide.focusNote;
@@ -6716,7 +6930,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     syncModePicker();
     syncFocusPicker();
     // move score
-    if (el("move-score") && selectedLine) { el("move-score").textContent = scoreLabel(selectedLine, current ? current.split(" ")[1] : "w"); }
+    if (el("move-score") && displayLine) { el("move-score").textContent = scoreLabel(displayLine, current ? current.split(" ")[1] : "w"); }
     else if (el("move-score")) { el("move-score").textContent = ""; }
     renderSession();
   }
@@ -6786,6 +7000,13 @@ textarea:focus{border-color:var(--accent);outline:none}
   }
   function analyze() {
     if (streamProof) return;
+    if (variantBlocked || (hostIsLichess() && !lichessVariantAllowed(lichessVariantKey()))) {
+      variantBlocked = true;
+      status = "Standard chess only";
+      boardStatus = `Unsupported Lichess variant${variantKey ? ": " + variantKey : ""} · engine disabled`;
+      render();
+      return;
+    }
     const sig = analysisSignature();
     if (activeSettingsKey === sig && (searchInFlight || analysisSettled)) return;
     cancel();
@@ -6878,7 +7099,9 @@ textarea:focus{border-color:var(--accent);outline:none}
         dirty = true;
         tick();
       }
-      const bestNow = current && selectedMove ? (legalPV(current, [selectedMove])[0]?.san || "") : "";
+      const statusMove = heroMoveUci();
+      const statusLine = heroLine();
+      const bestNow = current && statusMove ? (legalPV(current, [statusMove])[0]?.san || "") : "";
       reply({
         version: chrome.runtime.getManifest().version,
         path: location.pathname,
@@ -6889,8 +7112,10 @@ textarea:focus{border-color:var(--accent);outline:none}
         boardStatus,
         best: bestNow,
         turn: current ? `${current.split(" ")[1] === "w" ? "White" : "Black"} to move` : "",
-        score: selectedLine ? scoreLabel(selectedLine, current ? current.split(" ")[1] : "w") : "",
+        score: statusLine ? scoreLabel(statusLine, current ? current.split(" ")[1] : "w") : "",
         streamSafe: !!streamProof,
+        variantSupported: !variantBlocked,
+        variant: variantKey,
         engine: engineStatusSnapshot()
       });
       return;
@@ -7217,12 +7442,49 @@ textarea:focus{border-color:var(--accent);outline:none}
       current = "";
       bridgeFen = null;
       candidate = "";
+      variantBlocked = false;
+      variantBlockedAck = false;
+      variantKey = "";
+      lastLichessFenRead = 0;
       cancel();
       dirty = true;
     }
     if (!permitted) {
       overlay.style.display = "none";
       arrowCanvas.style.display = "none";
+      return;
+    }
+    variantKey = hostIsLichess() ? lichessVariantKey() : "";
+    const nextVariantBlocked = hostIsLichess() && !lichessVariantAllowed(variantKey);
+    if (nextVariantBlocked !== variantBlocked) {
+      variantBlocked = nextVariantBlocked;
+      variantBlockedAck = false;
+      dirty = true;
+    }
+    if (variantBlocked) {
+      overlay.style.display = "none";
+      arrowCanvas.style.display = "none";
+      if (!variantBlockedAck) {
+        variantBlockedAck = true;
+        current = "";
+        candidate = "";
+        bridgeFen = null;
+        lines.clear();
+        selectedMove = "";
+        selectedLine = void 0;
+        analysisSettled = false;
+        searchInFlight = false;
+        revision++;
+        clearTimeout(searchWatchdog);
+        command({ stop: true });
+        enginePhase = "idle";
+        engineDepth = 0;
+        engineTargetDepth = 0;
+        renderEngineStatus();
+      }
+      status = "Standard chess only";
+      boardStatus = `Unsupported Lichess variant${variantKey ? ": " + variantKey : ""} · engine disabled`;
+      render();
       return;
     }
     if (document.hidden) return;
@@ -7253,6 +7515,8 @@ textarea:focus{border-color:var(--accent);outline:none}
     const now = performance.now();
     if (now - lastRead > 500) {
       lastRead = now;
+      // The chess.com MAIN-world bridge answers CV_READ; Lichess has no bridge, so
+      // the message is harmless there and FEN seeding uses its embedded JSON instead.
       window.postMessage({ type: "CV_READ", nonce }, location.origin);
       dirty = true;
     }
@@ -7266,6 +7530,11 @@ textarea:focus{border-color:var(--accent);outline:none}
       dirty = true;
     });
     const state = readBoard(board);
+    if (hostIsLichess() && now - lastLichessFenRead > 400) {
+      lastLichessFenRead = now;
+      const lichessFen = findLichessFen(state.placement);
+      if (lichessFen) bridgeFen = lichessFen;
+    }
     flipped = state.flipped;
     if (flipped !== lastFlipped) {
       lastFlipped = flipped;
@@ -8134,7 +8403,15 @@ textarea:focus{border-color:var(--accent);outline:none}
     "W / D / L": "В / Н / П",
     "Only your moves with an engine evaluation before and after are counted.": "Учитываются только ваши ходы с оценкой движка до и после хода.",
     "Predicted reply": "Предсказанный ответ", "Reply": "Ответ",
+    "Dashed cyan prediction: on your turn it previews the opponent's reply from PV[1]; on the opponent's turn it shows their single predicted move. Not counted in the 1/2/3 arrows.": "Пунктирный голубой прогноз: в ваш ход показывает ожидаемый ответ противника из PV[1], а в ход противника — один предсказанный ход противника. Не входит в лимит 1/2/3 стрелок.",
     "Idle": "Ожидание", "Starting": "Запуск", "Searching": "Поиск", "Ready": "Готов", "Error": "Ошибка",
+    "Standard chess only": "Только стандартные шахматы",
+    "PocketFish supports standard chess on Lichess for now. This variant is not analyzed and the engine stays off.": "PocketFish пока поддерживает только стандартные шахматы на Lichess. Этот вариант не анализируется, движок остаётся выключенным.",
+    "Unsupported Lichess variant": "Неподдерживаемый вариант Lichess",
+    "engine disabled": "движок отключён",
+    "Opponent prediction · not a move instruction": "Прогноз хода противника · это не инструкция для вашего хода",
+    "Opponent's turn — the dashed cyan arrow is a prediction of their move. Your move hints return on your turn.": "Ход противника — пунктирная голубая стрелка показывает прогноз его хода. Подсказки для вашего хода вернутся в ваш ход.",
+    "Waiting for opponent prediction.": "Ожидание прогноза хода противника.",
     "State": "Состояние", "Speed": "Скорость", "Hash": "Хеш", "not started yet": "ещё не запущен",
     "depth": "глубина", "target depth": "целевая глубина", "nodes": "узлов", "sec": "с",
     "Board overlays": "Подсветка доски", "Cursor & moves": "Курсор и ходы", "Stream": "Стрим",
@@ -8160,7 +8437,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     "Meme voice clips": "Мемные голосовые клапы",
     "Spoken meme clips for brilliant moves and checkmates": "Голосовые мем-клапы для блестящих ходов и матов",
     "Interface language": "Язык интерфейса",
-    "Chess vision assistant for chess.com": "Шахматный ассистент для chess.com",
+    "Chess vision assistant for chess.com and Lichess": "Шахматный ассистент для chess.com и Lichess",
     "Analyze now": "Анализировать сейчас", "Auto-analyze on / off": "Авто-анализ вкл / выкл",
     "Move panel / reset position": "Переместить панель / сбросить позицию",
     "drag header · double-click": "тяните заголовок · двойной клик",

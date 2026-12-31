@@ -1,17 +1,18 @@
 # PocketFish — Chess Vision Assistant
 
-**Version 4.1.0** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com)
+**Version 4.2.0** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
 
-PocketFish is an in-page chess assistant for chess.com. It reads the live board, runs a local Stockfish engine, draws the best move and alternative arrows directly on the board, shows move-quality badges, opening-book moves, coaching hints, and a compact 320 px panel.
+PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the live board, runs a local Stockfish engine, draws the best move and alternative arrows directly on the board, shows move-quality badges, opening-book moves, coaching hints, and a compact 320 px panel.
 
-> PocketFish — ассистент для chess.com: читает доску, локально запускает Stockfish, рисует стрелки лучшего хода и альтернатив, подсвечивает качество ходов, показывает дебютные подсказки и компактную панель 320 px.
+> PocketFish — ассистент для chess.com и Lichess: читает доску, локально запускает Stockfish, рисует стрелки лучшего хода и альтернатив, подсвечивает качество ходов, показывает дебютные подсказки и компактную панель 320 px.
 
 ---
 
 ## ✨ Features / Возможности
 
 - **Up to 3 arrows** — the main move in the accent colour, plus up to two ranked alternatives (`Alt 2`, `Alt 3`). Toggle alternatives and pick 1/2/3 arrows.
-- **Predicted reply arrow** — dashed cyan arrow (`#4dd0e1`) for the opponent's expected answer from the engine line (`PV[1]`), on by default, with its own **Reply** toggle in **Board** (also saved in profiles). It is not counted in the 1/2/3 arrow limit, and is skipped when the line has no valid second move.
+- **Predicted reply arrow** — dashed cyan arrow (`#4dd0e1`), on by default, with its own **Reply** toggle in **Board** (also saved in profiles). On your turn it previews the opponent's expected answer from the engine line (`PV[1]`); on the opponent's turn it becomes a single prediction of their move (the raw best line's `PV[0]`). It is not counted in the 1/2/3 arrow limit, is skipped when the line has no valid move, and opponent turns never show Alt 2/3 or a cyan `PV[1]` that would predict your next move.
+- **chess.com + Lichess** — works on chess.com game/analysis pages and on Lichess live game (`/play`, `/game/<id>`, root game URLs) plus `/analysis`. Lichess support reads the Chessground board and orientation, seeds mid-game positions from the page's embedded JSON, and supports standard chess only; non-standard variants show a **Standard chess only** notice and keep the engine off.
 - **5 arrow styles** — Classic, Thin, Bold, Dashed, Neon; proportional scaling, DPR-crisp canvas, drawn on the opponent's turn too.
 - **Engine status row** — live state (`Idle` / `Starting` / `Searching` / `Ready` / `Error`), depth and `kN/s` in the hero under the eval bar; hover for backend, target depth, seldepth, nodes, time and hash. The popup shows a compact `Engine: State · dX/Y · kN/s` line too.
 - **Session statistics** — collapsible **Session** card in **Play**: win%-based accuracy, average centipawn loss, mistakes, blunders and W / D / L. It counts only your moves (bottom side of the board) that had an engine evaluation before and after; persists across reloads for the same game URL and resets automatically on a new game / start position, or manually via **Reset**.
@@ -56,15 +57,15 @@ Rating ranges are recommended player-rating bands for each mode (approximate).
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Enable **Developer mode** / **Режим разработчика**.
 4. Click **Load unpacked** / **Загрузить распакованное** and select the folder containing `manifest.json`.
-5. Open or refresh a game on [chess.com](https://www.chess.com).
+5. Open or refresh a game/analysis page on [chess.com](https://www.chess.com) or [Lichess](https://lichess.org).
 
-After updating files, press **Update / Обновить** on the extension card and refresh the chess.com tab.
+After updating files, press **Update / Обновить** on the extension card and refresh the chess.com/Lichess tab.
 
 ---
 
 ## 🚀 Quick start / Быстрый старт
 
-- The panel appears on a chess.com game page. Drag the header to move it; double-click the header to reset position.
+- The panel appears on supported chess.com and Lichess game/analysis pages. Drag the header to move it; double-click the header to reset position.
 - **Analyze** (or press `A`) runs the engine; **Space** toggles Auto-analyze.
 - The **Arrow** quick button shows/hides arrows; fine-tune count, alternatives and style in **Board**.
 - Pick a **Mode** and **Focus** on the **Play** tab; choose theme, accent and language on the **Style** tab.
@@ -90,7 +91,7 @@ All cues are synthesized in real time with the WebAudio API — there are no aud
 ```
 manifest.json        Extension manifest (MV3)
 content.js           Injected panel, board tracking, arrows, badges, modes, i18n
-bridge.js            MAIN-world bridge to the chess.com page
+bridge.js            MAIN-world bridge to the chess.com page (Lichess reads Chessground/embedded JSON directly)
 background.js        Service worker / offscreen engine hosting
 engine-host.js       Stockfish session, depth/time/hash settings
 engine/              Stockfish builds (lite + full NNUE WASM)
@@ -104,7 +105,7 @@ ui-preview/          Static HTML/CSS/JS design preview of the panel & popup
 
 ## 🔒 Privacy / Приватность
 
-All analysis runs **locally in your browser** with the bundled Stockfish WASM engine. Settings are stored in `chrome.storage.local`. The extension only runs on `chess.com` pages and does not send your games or positions to any third-party server.
+All analysis runs **locally in your browser** with the bundled Stockfish WASM engine. Settings are stored in `chrome.storage.local`. The extension only runs on supported `chess.com` and `lichess.org` pages and does not send your games or positions to any third-party server.
 
 ---
 
@@ -113,7 +114,7 @@ All analysis runs **locally in your browser** with the bundled Stockfish WASM en
 - **Built and coded by Kirushash97** · **Names by Kirushash97**.
 - Heavily inspired by **BadChess**.
 - Chess engine: **Stockfish** (GPLv3); chess logic: **chess.js** (BSD-2-Clause).
-- Not affiliated with or endorsed by chess.com.
+- Not affiliated with or endorsed by chess.com or Lichess.
 
 > Third-party components keep their original licenses and notices.
 

@@ -14,13 +14,13 @@
       "world": "MAIN"
    }, {
       "js": [ "content.js" ],
-      "matches": [ "https://www.chess.com/*", "https://chess.com/*" ],
+      "matches": [ "https://www.chess.com/*", "https://chess.com/*", "https://www.lichess.org/*", "https://lichess.org/*" ],
       "run_at": "document_idle"
    } ],
    "content_security_policy": {
       "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
    },
-   "description": "PocketFish - chess vision assistant. Made by BadChess.",
+   "description": "PocketFish - chess vision assistant for chess.com and Lichess. Made by BadChess.",
    "icons": {
       "128": "icon.png",
       "16": "icon.png",
@@ -30,9 +30,9 @@
    "minimum_chrome_version": "120",
    "name": "PocketFish",
    "permissions": [ "storage", "offscreen" ],
-   "version": "4.1.0",
+   "version": "4.2.0",
    "web_accessible_resources": [ {
-      "matches": [ "https://www.chess.com/*", "https://chess.com/*" ],
+      "matches": [ "https://www.chess.com/*", "https://chess.com/*", "https://www.lichess.org/*", "https://lichess.org/*" ],
       "resources": [ "icon.png" ]
    } ]
 }

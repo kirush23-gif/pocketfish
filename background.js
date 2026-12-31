@@ -3456,7 +3456,17 @@
   };
 
   // src/position.ts
-  function allowedPage(path) {
+  var LICHESS_NON_GAME_SEGMENTS = new Set(["training", "analysis", "broadcast", "tournament", "swiss", "simul", "study", "studies", "opening", "openings", "variant", "patron", "account", "player", "players", "inbox", "contact", "faq", "source", "mobile", "app", "editor", "paste", "import", "login", "signup", "logout", "settings", "preferences", "timeline", "search", "games", "stream", "streams", "video", "videos", "learn", "practice", "coach", "event", "events", "team", "teams", "club", "clubs", "dgt", "dev", "mod", "report", "appeal", "class", "calendar", "help", "about", "terms", "privacy", "ads", "changelog", "password", "email", "oauth", "api", "assets", "images", "fonts", "robots", "manifest", "play", "game"]);
+  function lichessPathAllowed(path) {
+    const p = String(path || "");
+    if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play|analysis|game)(?:\/|$)/i.test(p)) return true;
+    const m = p.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?([A-Za-z0-9]{8}|[A-Za-z0-9]{12})(?:\/(?:white|black))?\/?$/i);
+    if (m && !LICHESS_NON_GAME_SEGMENTS.has(m[1].toLowerCase())) return true;
+    return false;
+  }
+  function allowedPage(path, host) {
+    const h = String(host || "").toLowerCase();
+    if (h === "lichess.org" || h.endsWith(".lichess.org")) return lichessPathAllowed(path);
     return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play|analysis|live|game|puzzles?|puzzle-rush|rush|battle|lessons?|learn|train(?:ing)?|practice|drills?|tactics?|tactical(?:-duel)?|duels?|tasks?|exercises?|study|studies|compositions?|review)(?:\/|$)/i.test(path);
   }
   function validFen(fen) {
@@ -3505,7 +3515,7 @@
     if (message.type !== "CV_REQUEST" || sender.tab?.id === void 0 || sender.frameId !== 0 || typeof message.nonce !== "string" || message.nonce.length > 80) return;
     try {
       const url = new URL(sender.url ?? "");
-      if (url.protocol !== "https:" || !["www.chess.com", "chess.com"].includes(url.hostname) || !allowedPage(url.pathname)) return;
+      if (url.protocol !== "https:" || !["www.chess.com", "chess.com", "www.lichess.org", "lichess.org"].includes(url.hostname) || !allowedPage(url.pathname, url.hostname)) return;
     } catch {
       return;
     }
