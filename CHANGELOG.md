@@ -20,6 +20,9 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - The tab bar now uses five compact equal-width columns with shorter Russian labels; the scroll area reserves a stable scrollbar gutter.
 - Panel text updates now go through the translation-aware setter and the Continuation plan list is rebuilt only when its content changes, removing the RU flicker/layout jump caused by repeated English rewrites and re-translation.
 
+### Fixed
+- **Hero move typography** (`#best` / `.move-num`) restored to the v4.1.0 metrics: `margin:4px 0 2px`, `padding:4px 12px 10px 16px`, `line-height:1.12`, and the `box-decoration-break: clone` rules removed. The cyan move color for the opponent's turn (`linear-gradient(100deg,#4dd0e1,#26c6da)`) and the 58 px move font size are kept.
+
 ### Tests
 - New headless Game History suite: game identity, move recording, evaluation finalization, result/PGN/summary, list/detail rendering, graph and back navigation — **17/17 checks**.
 - New Mistake-rate suite: mode defaults, per-mode slider persistence, forced weaker-line selection, note, mode switching and 0% bypass — **16/16 checks**.

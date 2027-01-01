@@ -5347,12 +5347,11 @@ button{font-family:inherit}
 .status-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 #status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .move-num{
-  display:inline-block;max-width:100%;min-height:0;margin:2px 0 4px;padding:.08em .22em .28em .28em;
-  font-size:58px;font-weight:800;line-height:1.24;letter-spacing:-2px;white-space:nowrap;
+  display:inline-block;max-width:100%;min-height:0;margin:4px 0 2px;padding:4px 12px 10px 16px;
+  font-size:58px;font-weight:800;line-height:1.12;letter-spacing:-2px;white-space:nowrap;
   background:linear-gradient(100deg,var(--accent),var(--accent-2));
   -webkit-background-clip:text;background-clip:text;color:transparent;
   overflow:visible;
-  -webkit-box-decoration-break:clone;box-decoration-break:clone;
 }
 :host([data-turn="opponent"]) .move-num{
   background:linear-gradient(100deg,#4dd0e1,#26c6da);
@@ -6950,9 +6949,10 @@ textarea:focus{border-color:var(--accent);outline:none}
   }
   function formatKnps(nps) {
     const n = Math.max(0, Number(nps) || 0);
-    if (!n) return "0 kN/s";
-    if (n >= 1e5) return Math.round(n / 1e3) + " kN/s";
-    return (n / 1e3).toFixed(1) + " kN/s";
+    const unit = lang === "ru" ? " тыс. узл./с" : " kN/s";
+    if (!n) return "0" + unit;
+    if (n >= 1e5) return Math.round(n / 1e3) + unit;
+    return (n / 1e3).toFixed(1) + unit;
   }
   function formatNodes(n) {
     if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
@@ -7000,7 +7000,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     const tr = (s) => lang === "ru" ? ruTranslate(s) : s;
     const parts = [];
     parts.push(`${tr("Engine")}: Stockfish${engineBackend ? " \xB7 " + engineBackend : " \xB7 " + tr("not started yet")}`);
-    parts.push(`${tr("State")}: ${tr(engineStateLabel())}${engineDepth ? " \xB7 " + tr("depth") + " " + engineDepth : ""}${engineTargetDepth ? (engineDepth ? " / " + engineTargetDepth : " \xB7 " + tr("target depth") + " " + engineTargetDepth) : ""}${engineSeldepth ? " \xB7 seldepth " + engineSeldepth : ""}`);
+    parts.push(`${tr("State")}: ${tr(engineStateLabel())}${engineDepth ? " \xB7 " + tr("depth") + " " + engineDepth : ""}${engineTargetDepth ? (engineDepth ? " / " + engineTargetDepth : " \xB7 " + tr("target depth") + " " + engineTargetDepth) : ""}${engineSeldepth ? " \xB7 " + tr("seldepth") + " " + engineSeldepth : ""}`);
     parts.push(`${tr("Speed")}: ${formatKnps(engineNps)}${engineNodes ? " \xB7 " + formatNodes(engineNodes) + " " + tr("nodes") : ""}${engineTime ? " \xB7 " + (engineTime / 1e3).toFixed(2) + " " + tr("sec") : ""}`);
     if (engineHashfull) parts.push(`${tr("Hash")}: ${(engineHashfull / 10).toFixed(1)}%`);
     const title = parts.join("\n");
@@ -7135,7 +7135,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     if (streamEye) { streamEye.classList.toggle("armed", streamProof); streamEye.setAttribute("aria-pressed", streamProof ? "true" : "false"); }
     // color badge in header
     var badge = el("color-badge");
-    if (badge) { badge.innerHTML = (lang === "ru" ? "вы играете за <b>" : "playing as <b>") + (flipped ? ruTranslate("Black") : ruTranslate("White")) + "</b>"; }
+    if (badge) { badge.innerHTML = (lang === "ru" ? "вы играете за <b>" : "playing as <b>") + (lang === "ru" ? (flipped ? "чёрных" : "белых") : (flipped ? "Black" : "White")) + "</b>"; }
     syncModePicker();
     syncFocusPicker();
     // move score
@@ -7712,7 +7712,8 @@ textarea:focus{border-color:var(--accent);outline:none}
       const s = g.summary || {};
       const acc = Number.isFinite(s.accuracy) ? Math.round(s.accuracy) + "%" : "—";
       const moves = s.totalMoves ?? g.moves?.length ?? 0;
-      const opening = g.opening || "Chess game";
+      const rawOpening = g.opening || "Chess game";
+      const opening = lang === "ru" ? ruTranslate(rawOpening) : rawOpening;
       return `<button class="hist-card" type="button" data-hist-id="${histEsc(g.id)}">
         <span class="hist-card-top">
           <span class="hist-site">${histEsc(g.site === "lichess" ? "Lichess" : "chess.com")}</span>
@@ -7762,7 +7763,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     root.innerHTML = `
       <div class="hist-detail-head">
         <div><div class="hist-detail-title">${histEsc(g.site === "lichess" ? "Lichess game" : "chess.com game")}</div>
-        <div class="hist-detail-sub">${histEsc(formatHistDate(g.endedAt || g.startedAt))} · ${histEsc(g.opening || "Chess opening")}</div></div>
+        <div class="hist-detail-sub">${histEsc(formatHistDate(g.endedAt || g.startedAt))} · ${histEsc(lang === "ru" ? ruTranslate(g.opening || "Chess opening") : (g.opening || "Chess opening"))}</div></div>
         ${histResultBadge(g.result)}
       </div>
       <div class="hist-summary">
@@ -7787,8 +7788,10 @@ textarea:focus{border-color:var(--accent);outline:none}
     renderHistoryList();
   }
   function renderHistory() {
-    if (historyOpenId && gameHistory.some((g) => g.id === historyOpenId)) renderHistoryDetail(historyOpenId);
-    else closeHistoryDetail();
+    if (historyOpenId && gameHistory.some((g) => g.id === historyOpenId)) {
+      renderHistoryList();
+      renderHistoryDetail(historyOpenId);
+    } else closeHistoryDetail();
   }
   try {
     _elReal("hist-back")?.addEventListener("click", closeHistoryDetail);
@@ -8625,14 +8628,14 @@ textarea:focus{border-color:var(--accent);outline:none}
     return `${base} ${Date.now() % 1e4}`;
   }
   function renderProfiles() { const sel = _elReal("profile"); if (!sel || typeof sel.replaceChildren !== "function") return;
-    sel.replaceChildren(new Option("\u2014 none \u2014", ""));
+    sel.replaceChildren(new Option(lang === "ru" ? "\u2014 \u043d\u0435\u0442 \u2014" : "\u2014 none \u2014", ""));
     for (const p of profiles) sel.append(new Option(p.name, p.name));
     const active = activeProfile && profiles.some((p) => p.name === activeProfile) ? activeProfile : "";
     sel.value = active;
     const del = el("profile-delete");
     if (del) del.hidden = !active;
     const input = el("profile-name");
-    if (input) input.placeholder = active ? `Update "${active}" or name a new profile` : "Profile name";
+    if (input) input.placeholder = active ? tr(`Update "${active}" or name a new profile`) : tr("Profile name");
   }
   function renderProfileHint() {
     const hint = el("profile-hint");
@@ -8703,12 +8706,12 @@ textarea:focus{border-color:var(--accent);outline:none}
       const ob = current ? openingBookMove(current) : null;
       const prefix = raw === "auto" ? "Auto \xB7 " : "";
       const src = `${prefix}${op.name} (${op.eco}) \xB7 ${op.desc} ${current ? (ob ? `\xB7 Book move: ${ob.san}` : "\xB7 Out of book \u2014 mode takes over.") : ""}`.trim();
-      const ru = `${raw === "auto" ? "Авто \xB7 " : ""}${op.name} (${op.eco}) \xB7 ${op.desc}${current ? (ob ? ` \xB7 Ход из книги: ${ob.san}` : " \xB7 Вне книги \u2014 решает режим.") : ""}`.trim();
+      const ru = `${raw === "auto" ? "Авто \xB7 " : ""}${ruTranslate(op.name)} (${op.eco}) \xB7 ${ruTranslate(op.desc)}${current ? (ob ? ` \xB7 Ход из книги: ${ob.san}` : " \xB7 Вне книги \u2014 решает режим.") : ""}`.trim();
       setTranslatedText(hint, src, lang === "ru" ? ru : void 0);
     } else {
       const waiting = side === "b" ? " Black defence will be picked after White's first move." : "";
       const src = `Auto \xB7 suggested for ${MODES[mode].label}: ${suggested.map((id) => OPENINGS[id].name).join(", ") || "free play"}.${waiting}`;
-      const ru = `Авто \xB7 рекомендуется для режима ${ruTranslate(MODES[mode].label)}: ${suggested.map((id) => OPENINGS[id].name).join(", ") || "свободная игра"}.${side === "b" ? " Защиту чёрных выберем после первого хода белых." : ""}`;
+      const ru = `Авто \xB7 рекомендуется для режима ${ruTranslate(MODES[mode].label)}: ${suggested.map((id) => ruTranslate(OPENINGS[id].name)).join(", ") || "свободная игра"}.${side === "b" ? " Защиту чёрных выберем после первого хода белых." : ""}`;
       setTranslatedText(hint, src, lang === "ru" ? ru : void 0);
     }
   }
@@ -9071,6 +9074,12 @@ textarea:focus{border-color:var(--accent);outline:none}
     "Centre, development, castle": "Центр, развитие, рокировка"
   };
   var I18N_RU_SUBS = [
+    [/^Suggested · (.+)$/, function (m, mode) { return "Рекомендуемые · " + (I18N_RU[mode] || mode); }],
+    [/^Rating (\d+[–-]\d+)$/, "Рейтинг $1"],
+    [/^(\d+(?:\.\d+)?) kN\/s$/, "$1 тыс. узл./с"],
+    [/^Skill (\d+) · d(\d+) · (\d+(?:\.\d+)?)s$/, "Сила $1 · d$2 · $3 с"],
+    [/^Update "(.+)" or name a new profile$/, "Обновить «$1» или сохранить новый профиль"],
+    [/^(.+) \(([A-E]\d{2})\)$/, function (m, name, eco) { return Object.prototype.hasOwnProperty.call(I18N_RU, name) ? I18N_RU[name] + " (" + eco + ")" : m; }],
     [/Skill (\d+)\/20/g, "Сила $1/20"],
     [/\bSkill\b/g, "Скилл"],
     [/depth ≤/g, "глубина ≤"],
@@ -9144,7 +9153,139 @@ textarea:focus{border-color:var(--accent);outline:none}
     "Drag speed mode": "Режим скорости перетаскивания", "Manual drag speed": "Ручная скорость перетаскивания",
     "Automatically collapse the column for the colour you are not playing": "Автоматически сворачивать колонку цвета, за который вы не играете",
     "Invalid FEN or impossible check state.": "Неверный FEN или невозможная позиция шаха.",
-    "FEN pieces do not match the visible board.": "Фигуры FEN не совпадают с видимой доской."
+    "FEN pieces do not match the visible board.": "Фигуры FEN не совпадают с видимой доской.",
+    // Mode cards, opening pickers, profile placeholders and stream statuses
+    "Auto · suggested for mode": "Авто · рекомендуется для режима",
+    "Auto · White": "Авто · белые", "Auto · Black": "Авто · чёрные",
+    "White gambits": "Гамбиты белых", "Black countergambits": "Контргамбиты чёрных",
+    "White defences": "Защиты белых", "Black defences": "Защиты чёрных",
+    "Recommended player rating range": "Рекомендуемый диапазон рейтинга",
+    "Stream Safe off": "Безопасный стрим выключен",
+    "Stream Safe off · waiting for position": "Безопасный стрим выключен · ожидание позиции",
+    "Collapse panel": "Свернуть панель",
+    "Drag to move. Double-click to reset position.": "Перетащите, чтобы переместить. Двойной клик — сбросить позицию.",
+    "Engine idle": "Движок простаивает",
+    "Hide panel (Stream Safe)": "Скрыть панель (Безопасный стрим)",
+    "Stream Safe (Shift+S)": "Безопасный стрим (Shift+S)",
+    "playing as": "вы играете за",
+    "0 kN/s": "0 тыс. узл./с",
+    "seldepth": "сельдепт",
+    // Opening names
+    "Italian Game": "Итальянская партия",
+    "Ruy Lopez": "Испанская партия",
+    "Scotch Game": "Шотландская партия",
+    "Vienna Game": "Венская партия",
+    "King's Gambit": "Королевский гамбит",
+    "London System": "Лондонская система",
+    "Queen's Gambit": "Ферзевый гамбит",
+    "Catalan Opening": "Каталонское начало",
+    "English Opening": "Английское начало",
+    "Reti Opening": "Дебют Рети",
+    "Sicilian Defence": "Сицилианская защита",
+    "French Defence": "Французская защита",
+    "Caro-Kann Defence": "Защита Каро — Канн",
+    "Scandinavian Defence": "Скандинавская защита",
+    "Petrov Defence": "Защита Петрова",
+    "Philidor Defence": "Защита Филидора",
+    "Pirc Defence": "Защита Пирца",
+    "Modern Defence": "Современная защита",
+    "Alekhine Defence": "Защита Алехина",
+    "King's Indian Defence": "Староиндийская защита",
+    "Nimzo-Indian Defence": "Защита Нимцовича",
+    "Slav Defence": "Славянская защита",
+    "Bird Opening": "Дебют Берда",
+    "Trompowsky Attack": "Атака Тромповского",
+    "Alien Gambit (👽)": "Гамбит пришельца (👽)",
+    "Evans Gambit": "Гамбит Эванса",
+    "Falkbeer Countergambit": "Контргамбит Фалькбеера",
+    "Muzio Gambit": "Гамбит Муцио",
+    "Bishop's Gambit": "Гамбит слона",
+    "Vienna Gambit": "Венский гамбит",
+    "Smith-Morra Gambit": "Гамбит Смита — Морры",
+    "Albin Countergambit": "Контргамбит Альбина",
+    "Budapest Gambit": "Будапештский гамбит",
+    "Blackmar-Diemer Gambit": "Гамбит Блэкмара — Димера",
+    "Stafford Gambit": "Гамбит Стаффорда",
+    "Halloween Gambit": "Хэллоуинский гамбит",
+    "From's Gambit": "Гамбит Фрома",
+    "Englund Gambit": "Гамбит Энглунда",
+    "Latvian Gambit": "Латвийский гамбит",
+    "Benko (Volga) Gambit": "Гамбит Бенко (Волжский)",
+    "Schliemann Defense": "Защита Шлимана",
+    "Grünfeld Defence": "Защита Грюнфельда",
+    "Benoni Defence": "Защита Бенони",
+    "Dutch Defence": "Голландская защита",
+    "Queen's Indian Defence": "Новоиндийская защита",
+    "Bogo-Indian Defence": "Защита Боголюбова",
+    "King's Indian Attack": "Староиндийская атака",
+    "Four Knights Game": "Дебют четырёх коней",
+    "Jobava London System": "Лондонская система Джобавы",
+    "Colle System": "Система Колле",
+    "Torre Attack": "Атака Торре",
+    "Panov-Botvinnik Attack": "Атака Панова — Ботвинника",
+    "Sicilian Najdorf": "Сицилианская защита, вариант Найдорфа",
+    "Sicilian Dragon": "Сицилианская защита, вариант Дракона",
+    "Sicilian Sveshnikov": "Сицилианская защита, вариант Свешникова",
+    "Sicilian Rossolimo": "Сицилианская защита, вариант Россолимо",
+    "French Winawer": "Французская защита, вариант Винавера",
+    // Opening descriptions
+    "Classical development with Bc4 and quick castling.": "Классическое развитие с Bc4 и быстрой рокировкой.",
+    "Pressure on the knight c6 with Bb5 and a strong centre.": "Давление на коня c6 с помощью Bb5 и сильный центр.",
+    "Open the centre at once with d4 and active piece play.": "Сразу вскрывайте центр ходом d4 и ведите активную игру фигурами.",
+    "Flexible 2.Nc3 aiming for f4 and a kingside attack.": "Гибкое 2.Nc3 с целью f4 и атаки на королевском фланге.",
+    "Romantic gambit: offer the f-pawn for rapid development.": "Романтический гамбит: жертвуйте пешку f ради быстрого развития.",
+    "Solid setup with Bf4, e3 and a smooth kingside plan.": "Надёжная расстановка с Bf4, e3 и плавным планом на королевском фланге.",
+    "Challenge d5 with c4 and fight for the centre.": "Бросайте вызов d5 ходом c4 и боритесь за центр.",
+    "Queen's Gambit with a kingside fianchetto and long bishop.": "Ферзевый гамбит с фианкетто на королевском фланге и длинным слоном.",
+    "Flank opening with c4 and a flexible kingside fianchetto.": "Фланговое начало с c4 и гибким фианкетто на королевском фланге.",
+    "Hypermodern Nf3 and c4, striking from the wings.": "Гипермодернные Nf3 и c4 с ударом с флангов.",
+    "Asymmetrical reply to 1.e4 - counterattack on the queenside.": "Асимметричный ответ на 1.e4 — контригра на ферзевом фланге.",
+    "Solid e6/d5 chain and counterplay against e4.": "Надёжная цепь e6/d5 и контригра против e4.",
+    "Sturdy c6/d5 structure with a healthy light-squared bishop.": "Крепкая структура c6/d5 и активный белопольный слон.",
+    "Immediate 1...d5 - simple development and an active queen.": "Немедленное 1...d5 — простое развитие и активный ферзь.",
+    "Symmetrical 1...e5 2...Nf6 - solid and drawish.": "Симметричное 1...e5 2...Nf6 — надёжно и с ничейным уклоном.",
+    "Compact 1...e5 2...d6 setup with a solid centre.": "Компактная расстановка 1...e5 2...d6 с надёжным центром.",
+    "Hypermodern 1...d6/2...Nf6/3...g6, let White overextend.": "Гипермодернное 1...d6/2...Nf6/3...g6: дайте белым растянуть позицию.",
+    "Immediate 1...g6 fianchetto with a flexible piece setup.": "Немедленное фианкетто 1...g6 и гибкая расстановка фигур.",
+    "Provoke White's pawns with 1...Nf6 and attack from afar.": "Провоцируйте пешки белых ходом 1...Nf6 и атакуйте издалека.",
+    "Fianchetto, ...d6 and a fierce kingside counterattack.": "Фианкетто, ...d6 и яростная контратака на королевском фланге.",
+    "Pin the knight with ...Bb4 and fight for e4.": "Связывайте коня ходом ...Bb4 и боритесь за e4.",
+    "Solid ...d5/...c6 with the light-squared bishop outside the chain.": "Надёжное ...d5/...c6 с белопольным слоном вне пешечной цепи.",
+    "Offbeat 1.f4 with a kingside bind and attacking chances.": "Нестандартное 1.f4 с давлением на королевском фланге и шансами на атаку.",
+    "2.Bg5 - an early bishop sortie against 1...Nf6.": "2.Bg5 — ранний выпад слона против 1...Nf6.",
+    "The signature 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Ng5! and 6.Nxf7!! sac on f7 - also works vs the French (Bonjour variation).": "Фирменное 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Ng5! и 6.Nxf7!! — жертва на f7; работает и против французской защиты (вариант Bonjour).",
+    "Sacrifice a b-pawn with 4.b4 to build a huge centre and rapid development.": "Жертвуйте пешку b ходом 4.b4 ради мощного центра и быстрого развития.",
+    "Black answers the King's Gambit with 2...d5, striking back in the centre.": "Чёрные отвечают на королевский гамбит ходом 2...d5, контратакуя в центре.",
+    "All-out King's Gambit attack: throw the knight away with 6.O-O and hunt the king.": "Бескомпромиссная атака в королевском гамбите: отдайте коня ходом 6.O-O и охотьтесь за королём.",
+    "King's Gambit with 4.Bc4 and the sharp 4...Qh4+ 5.Kf1.": "Королевский гамбит с 4.Bc4 и острым 4...Qh4+ 5.Kf1.",
+    "2.Nc3 followed by 3.f4 - a safe cousin of the King's Gambit.": "2.Nc3 с последующим 3.f4 — безопасный родственник королевского гамбита.",
+    "Against the Sicilian: 2.d4 cxd4 3.c3, opening lines for rapid development.": "Против сицилианской защиты: 2.d4 cxd4 3.c3 — вскрываем линии для быстрого развития.",
+    "Black meets the Queen's Gambit with 2...e5! and a d4 wedge.": "Чёрные встречают ферзевый гамбит ходом 2...e5! и клином на d4.",
+    "1.d4 Nf6 2.c4 e5! - offer a pawn to drag the queen's pawn away.": "1.d4 Nf6 2.c4 e5! — жертвуйте пешку, чтобы отвлечь ферзевую пешку.",
+    "1.d4 d5 2.e4! dxe4 3.Nc3 Nf6 4.f3 - true gambit for an open attack.": "1.d4 d5 2.e4! dxe4 3.Nc3 Nf6 4.f3 — настоящий гамбит ради открытой атаки.",
+    "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5! - a sharp club-level trap weapon.": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5! — острое клубное ловушечное оружие.",
+    "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.Nxe5?! - a wild piece sacrifice for the initiative.": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.Nxe5?! — безумная жертва фигуры ради инициативы.",
+    "Against 1.f4 Black answers 1...e5! offering a pawn for rapid development.": "На 1.f4 чёрные отвечают 1...e5!, предлагая пешку ради быстрого развития.",
+    "1.d4 e5!? - an ambitious pawn sac against the Queen's Pawn Game.": "1.d4 e5!? — амбициозная жертва пешки против ферзевой пешки.",
+    "1.e4 e5 2.Nf3 f5!? - a sharp, risky counterattack against the king.": "1.e4 e5 2.Nf3 f5!? — острая и рискованная контратака против короля.",
+    "1.d4 Nf6 2.c4 c5 3.d5 b5! - trade a wing pawn for queenside counterplay.": "1.d4 Nf6 2.c4 c5 3.d5 b5! — отдайте фланговую пешку ради контригры на ферзевом фланге.",
+    "Ruy Lopez with 3...f5! - the sharpest way to meet the Spanish.": "Испанская партия с 3...f5! — самый острый способ встретить испанку.",
+    "Let White build a centre with 2...g6 3...d5, then undermine it with ...Nxd5 and ...c5.": "Позвольте белым построить центр ходами 2...g6 3...d5, а затем подорвите его ...Nxd5 и ...c5.",
+    "Asymmetrical ...c5 against 1.d4, accepting space for active counterplay.": "Асимметричное ...c5 против 1.d4: уступаем пространство ради активной контригры.",
+    "1...f5 - fight for e4 and launch a kingside attack.": "1...f5 — боритесь за e4 и начинайте атаку на королевском фланге.",
+    "Solid ...b6 and ...Bb7, pressuring e4 from the flank.": "Надёжные ...b6 и ...Bb7 с давлением на e4 с фланга.",
+    "1.d4 Nf6 2.c4 e6 3.Nf3 Bb4+ - check before committing the bishop.": "1.d4 Nf6 2.c4 e6 3.Nf3 Bb4+ — шах до определения слона.",
+    "1.g3/Nf3/Bg2 with e4 and Nf3 - a universal kingside setup for White.": "1.g3/Nf3/Bg2 с e4 и Nf3 — универсальная расстановка белых на королевском фланге.",
+    "Symmetrical 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 - classical, solid development.": "Симметричное 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 — классическое надёжное развитие.",
+    "1.d4 d5 2.Nc3 Nf6 3.Bf4 - aggressive London with the knight developed first.": "1.d4 d5 2.Nc3 Nf6 3.Bf4 — агрессивная лондонская система с ранним развитием коня.",
+    "Solid d4/e3/Bd3 pyramid with a planned e4 break.": "Надёжная пирамида d4/e3/Bd3 с запланированным прорывом e4.",
+    "1.d4 Nf6 2.Nf3 e6 3.Bg5 - pin the knight and build around d4.": "1.d4 Nf6 2.Nf3 e6 3.Bg5 — связывайте коня и стройте игру вокруг d4.",
+    "Meet the Caro-Kann with an early c4 and an isolated queen's pawn.": "Встречайте защиту Каро — Канн ранним c4 и изолированной ферзевой пешкой.",
+    "5...a6 - the most popular Sicilian, reserving ...b5 and ...e5.": "5...a6 — самая популярная сицилианка, оставляющая ...b5 и ...e5.",
+    "Fianchetto the dark bishop on g7 and counterattack on the queenside.": "Фианкеттируйте тёмного слона на g7 и контратакуйте на ферзевом фланге.",
+    "4...Nc6 5...e5 - a sharp, modern fight over the d5 square.": "4...Nc6 5...e5 — острая современная борьба за поле d5.",
+    "3.Bb5 - early pressure on c6 without d4.": "3.Bb5 — раннее давление на c6 без d4.",
+    "3...Bb4! - pin the knight and fight for e4 with ...c5 and ...Ne7.": "3...Bb4! — связывайте коня и боритесь за e4 ходами ...c5 и ...Ne7."
   });
   var RU_PIECES = { pawn: "пешка", knight: "конь", bishop: "слон", rook: "ладья", queen: "ферзь", king: "король" };
   var RU_PIECE_INSTR = { pawn: "пешкой", knight: "конём", bishop: "слоном", rook: "ладьёй", queen: "ферзём", king: "королём" };
@@ -9166,7 +9307,11 @@ textarea:focus{border-color:var(--accent);outline:none}
       return "!! Кандидат на жертву: " + san + " отдаёт фигуру (" + (RU_PIECES[piece] || piece) + "). Почти лучший ход на глубине " + depth + ".";
     }],
     // Recommendation style notes
+    [/^Opening preference: Auto$/, "Предпочтительный дебют: Авто"],
+    [/^Opening preference: (.+)$/, function (m, name) { return "Предпочтительный дебют: " + (I18N_RU[name] || name); }],
+    [/^Opening book · (.+?) \(([A-E]\d{2})\) · (.+)$/, function (m, name, eco, san) { return "Дебютная книга · " + (I18N_RU[name] || name) + " (" + eco + ") · " + san; }],
     [/^Opening book · /, "Дебютная книга · "],
+    [/^\uD83D\uDC7D Alien Gambit · /, "\uD83D\uDC7D Гамбит пришельца · "],
     [/^Human-like choice · depth (\d+)/, "Человечный выбор · глубина $1"],
     [/^Sound sacrifice · /, "Корректная жертва · "],
     [/^Learned gambit preferences · position not in the recorded repertoire$/, "Изученные гамбитные предпочтения · позиция вне записанного репертуара"],
