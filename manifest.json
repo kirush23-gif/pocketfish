@@ -30,7 +30,7 @@
    "minimum_chrome_version": "120",
    "name": "PocketFish",
    "permissions": [ "storage", "offscreen" ],
-   "version": "4.2.1",
+   "version": "4.3.0",
    "web_accessible_resources": [ {
       "matches": [ "https://www.chess.com/*", "https://chess.com/*", "https://www.lichess.org/*", "https://lichess.org/*" ],
       "resources": [ "icon.png" ]

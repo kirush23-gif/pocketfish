@@ -4028,6 +4028,27 @@
     pro: "expert", hacker: "expert", magnus: "expert",
     trap: "gambiteer", witty: "gambiteer", stealth: "stealth"
   };
+  // Baseline intentional-mistake percentage for each archetype. The user can tune the
+  // active mode up/down; overrides are persisted separately and never change engine depth.
+  var MODE_ERROR_DEFAULTS = {
+    rookie: 28, casual: 18, club: 10, blitz: 12, chaos: 20,
+    tactician: 7, berserker: 14, gambiteer: 11, defender: 5,
+    stealth: 4, endgame: 3, expert: 0, master: 0, ultra: 0
+  };
+  var MODE_ERROR_MAX = 100;
+  var modeErrorOverrides = {};
+  function clampErrorRate(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.max(0, Math.min(MODE_ERROR_MAX, Math.round(n))) : 0;
+  }
+  function defaultModeErrorRate(id) {
+    return Object.prototype.hasOwnProperty.call(MODE_ERROR_DEFAULTS, id) ? MODE_ERROR_DEFAULTS[id] : 5;
+  }
+  function effectiveModeErrorRate(id) {
+    const modeId = id || mode;
+    if (Object.prototype.hasOwnProperty.call(modeErrorOverrides, modeId)) return clampErrorRate(modeErrorOverrides[modeId]);
+    return defaultModeErrorRate(modeId);
+  }
   var OPENINGS = {
     italian: { name: "Italian Game", eco: "C50", desc: "Classical development with Bc4 and quick castling.", lines: [
       ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3", "Nf6", "d4", "exd4", "cxd4", "Bb4+"],
@@ -4774,7 +4795,7 @@
     }
     return { line: winner, changed: winner !== pool[0] };
   }
-  function chooseRecommendation(fen, mode2, bestmove, lines2, humanity = 0, focus2 = "balanced") {
+  function chooseModeRecommendation(fen, mode2, bestmove, lines2, humanity = 0, focus2 = "balanced") {
     const p = MODES[mode2] || MODES.expert;
     // Rookie and Stealth use focus for coaching text only, not for move selection.
     const strategy = mode2 === "rookie" || mode2 === "stealth" ? "balanced" : focusId(focus2);
@@ -4784,13 +4805,7 @@
     if (!legal.length) return null;
     const ranked = [...lines2].sort((a, b) => a.rank - b.rank), best = ranked[0];
     if (!best) return { move: bestmove, line: void 0, source: "engine" };
-    if (p.weakChance && ranked.length > 1 && !(best.mate !== void 0 && best.mate > 0) && Math.random() * 100 < p.weakChance) {
-      const pool = ranked.slice(1, Math.min(3, ranked.length)).filter((line) => !line.bound && line.pv?.[0] && (line.mate === void 0 || line.mate > 0));
-      if (pool.length) {
-        const weak = pool[Math.floor(Math.random() * pool.length)];
-        return { move: weak.pv[0], line: weak, source: "weak", note: `Rookie choice \xB7 line ${weak.rank} \xB7 depth ${weak.depth}` };
-      }
-    }
+    // Intentional weaker moves are owned by the explicit per-mode error-rate layer.
     const humanBase = p.humanizeAuto || p.humanize || 0;
     const humanAmount = mode2 === "stealth" ? (humanity || humanBase) : (humanity > 0 ? Math.max(humanity, humanBase) : humanBase);
     if (humanAmount > 0) {
@@ -4825,6 +4840,56 @@
       return { move: chosen.pv[0], line: chosen, source: "focus", note: `Focus \xB7 ${STUDY_FOCI[strategy].label} \xB7 ${san}` };
     }
     return { move: bestmove, line: ranked.find((line) => line.pv[0] === bestmove) || best, source: "engine", note: void 0 };
+  }
+  function modeErrorRng() {
+    try {
+      if (typeof window !== "undefined" && typeof window.__PF_ERROR_RNG__ === "function") return Number(window.__PF_ERROR_RNG__()) || 0;
+    } catch {
+    }
+    return Math.random();
+  }
+  function maybeApplyModeError(fen, recommendation, lines2, modeId) {
+    const rate = effectiveModeErrorRate(modeId);
+    if (!rate || rate <= 0 || !recommendation || !recommendation.move) return recommendation;
+    if (modeErrorRng() * 100 >= rate) return recommendation;
+    try {
+      const chess = new Chess(fen);
+      const legal = chess.moves({ verbose: true });
+      if (legal.length <= 1) return recommendation;
+      const ranked = [...lines2].sort((a, b) => a.rank - b.rank);
+      const legalUci = (m) => m.from + m.to + (m.promotion || "");
+      // Prefer a worse engine line: controlled inaccuracy/mistake rather than random noise.
+      const alt = ranked.slice(1, Math.min(3, ranked.length)).find((line) => {
+        const uci = line?.pv?.[0];
+        return uci && legal.some((m) => legalUci(m) === uci);
+      });
+      if (alt && modeErrorRng() < 0.7) {
+        return {
+          move: alt.pv[0], line: alt, source: "mode-error", error: true,
+          note: `Mode mistake · ${rate}% error rate · line ${alt.rank}`
+        };
+      }
+      // Fallback: a legal non-best move. This can be a real blunder in sharp positions.
+      const engineMoves = new Set(ranked.map((line) => line.pv?.[0]).filter(Boolean));
+      engineMoves.add(recommendation.move);
+      const pool = legal.filter((m) => !engineMoves.has(legalUci(m)));
+      const choices = pool.length ? pool : legal.filter((m) => legalUci(m) !== recommendation.move);
+      if (!choices.length) return recommendation;
+      const picked = choices[Math.floor(modeErrorRng() * choices.length)];
+      const uci = legalUci(picked);
+      return {
+        move: uci, line: void 0, source: "mode-error", error: true,
+        note: `Mode mistake · ${rate}% error rate`
+      };
+    } catch {
+      return recommendation;
+    }
+  }
+  function chooseRecommendation(fen, mode2, bestmove, lines2, humanity = 0, focus2 = "balanced") {
+    const recommendation = chooseModeRecommendation(fen, mode2, bestmove, lines2, humanity, focus2);
+    // Opening-book recommendations are theory, not simulated player mistakes.
+    if (recommendation?.source === "opening") return recommendation;
+    return maybeApplyModeError(fen, recommendation, lines2, mode2);
   }
 
   // src/coach.ts
@@ -5326,23 +5391,24 @@ button{font-family:inherit}
 
 /* TABS */
 .tabs{
-  flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;
+  flex:0 0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:3px;
   background:var(--surface);border:1px solid var(--border);border-radius:12px;
 }
 .tab-btn{
-  height:30px;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:5px;
+  height:30px;padding:0 2px;display:flex;align-items:center;justify-content:center;gap:4px;
   border:0;border-radius:9px;background:transparent;color:var(--muted);
-  font:650 11px/1 Inter,"Segoe UI",sans-serif;white-space:nowrap;cursor:pointer;
+  font:650 10.5px/1 Inter,"Segoe UI",sans-serif;white-space:nowrap;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;
   transition:background .12s,color .12s;
 }
-.tab-btn svg{width:13px;height:13px;flex:0 0 auto}
+.tab-btn svg{width:12px;height:12px;flex:0 0 auto}
+.tab-btn span{overflow:hidden;text-overflow:ellipsis}
 .tab-btn:hover{background:var(--surface-2);color:var(--text-strong)}
 .tab-btn.active{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent-line)}
 
 /* TAB VIEW */
 .tab-view{
   flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:1px 1px 14px;
-  scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent;
+  scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent;scrollbar-gutter:stable;
 }
 .tab-view::-webkit-scrollbar{width:6px}
 .tab-view::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:999px}
@@ -5495,6 +5561,14 @@ kbd{
 
 /* MODE + FOCUS CARDS */
 .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.error-rate-card{margin-top:8px;padding:9px 10px 8px;border:1px solid var(--line-soft);border-radius:12px;background:var(--surface-2)}
+.er-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font:750 11px/1.2 Inter,"Segoe UI",sans-serif;color:var(--text-dim)}
+.er-head b{font:850 12px/1 Inter,"Segoe UI",sans-serif;color:var(--accent);font-variant-numeric:tabular-nums}
+.er-controls{display:flex;align-items:center;gap:8px;margin-top:7px}
+.er-step{width:24px;height:24px;flex:0 0 auto;border-radius:8px;border:1px solid var(--border);background:var(--surface-3);color:var(--text-strong);font:850 15px/1 Inter,"Segoe UI",sans-serif;cursor:pointer;padding:0}
+.er-step:hover{border-color:var(--accent-line);color:var(--accent)}
+.er-controls input[type=range]{flex:1 1 auto}
+.er-hint{margin:6px 0 0;font-size:10px;line-height:1.35;color:var(--muted)}
 .mode-card{
   display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 9px;text-align:left;cursor:pointer;
   border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text-dim);
@@ -5600,6 +5674,42 @@ textarea:focus{border-color:var(--accent);outline:none}
 .session-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:2px 0 8px}
 .session-foot .hint{flex:1 1 auto;padding:0}
 .leg-dash{width:12px !important;height:0 !important;border-radius:0 !important;border-top:2px dashed #4dd0e1;background:transparent !important}
+.hist-actions{display:flex;gap:6px;margin:2px 0 9px}
+.hist-btn{appearance:none;border:1px solid var(--border);background:var(--surface-2);color:var(--text-dim);border-radius:9px;padding:6px 9px;font:700 10.5px/1 Inter,system-ui,sans-serif;cursor:pointer;transition:.15s ease;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.hist-btn:hover{color:var(--text-strong);border-color:var(--accent-line);background:var(--surface-3)}
+.hist-btn.danger:hover{color:#ffb4ab;border-color:rgba(250,65,45,.55);background:rgba(250,65,45,.12)}
+.hist-list{display:flex;flex-direction:column;gap:7px;min-height:40px}
+.hist-card{width:100%;text-align:left;border:1px solid var(--line-soft);background:linear-gradient(180deg,var(--surface-2),rgba(24,33,42,.72));border-radius:12px;padding:9px 10px;cursor:pointer;color:var(--text);transition:.15s ease;box-shadow:none}
+.hist-card:hover{border-color:var(--accent-line);transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,0,0,.22)}
+.hist-card-top{display:flex;align-items:center;gap:7px;min-width:0}
+.hist-site{font:800 9px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:4px 6px;flex:0 0 auto}
+.hist-date{font:650 10.5px/1.2 Inter,system-ui,sans-serif;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}
+.hist-result{font:900 11px/1 Inter,system-ui,sans-serif;border-radius:7px;padding:4px 6px;flex:0 0 auto}
+.hist-result.w{color:#06280f;background:#7ddc8f}.hist-result.d{color:#2b2b2b;background:#c8d0d8}.hist-result.l{color:#3a0b08;background:#ff8a7a}.hist-result.a{color:var(--text-dim);background:var(--surface-3)}
+.hist-card-mid{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
+.hist-opening{font:700 11px/1.25 Inter,system-ui,sans-serif;color:var(--text-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 130px}
+.hist-meta{font:650 10px/1.3 Inter,system-ui,sans-serif;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+.hist-meta b{color:var(--text-dim);font-weight:800}
+.hist-empty{border:1px dashed var(--border);border-radius:12px;padding:16px 12px;text-align:center;font:600 11px/1.55 Inter,system-ui,sans-serif;color:var(--muted)}
+.hist-back{appearance:none;border:0;background:transparent;color:var(--accent);font:800 11px/1 Inter,system-ui,sans-serif;cursor:pointer;padding:2px 0 8px}
+.hist-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.hist-detail-title{font:850 15px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.2px;color:var(--text-strong)}
+.hist-detail-sub{font:600 10.5px/1.45 Inter,system-ui,sans-serif;color:var(--muted);margin-top:3px}
+.hist-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:9px 0}
+.hist-stat{border:1px solid var(--line-soft);background:var(--surface-2);border-radius:10px;padding:7px 8px;min-width:0}
+.hist-stat span{display:block;font:700 8.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-2);margin-bottom:3px}
+.hist-stat b{font:850 13px/1.1 Inter,system-ui,sans-serif;color:var(--text-strong);font-variant-numeric:tabular-nums}
+.hist-graph{width:100%;height:76px;display:block;border:1px solid var(--line-soft);border-radius:11px;background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(0,0,0,.08));margin:4px 0 9px}
+.hist-moves{border:1px solid var(--line-soft);border-radius:11px;overflow:hidden;background:var(--surface-2)}
+.hist-move-row{display:grid;grid-template-columns:34px 1fr 1fr;gap:1px;border-top:1px solid var(--line-soft);font:650 10.5px/1.25 Inter,system-ui,sans-serif}
+.hist-move-row:first-child{border-top:0}
+.hist-move-no{padding:7px 5px;color:var(--muted-2);text-align:center;background:rgba(255,255,255,.015)}
+.hist-move-cell{padding:7px 7px;display:flex;align-items:center;gap:6px;min-width:0;border-left:1px solid var(--line-soft)}
+.hist-san{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-badge{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--muted-2)}
+.hist-badge.brilliant,.hist-badge.great,.hist-badge.best{background:#81b64c}.hist-badge.excellent,.hist-badge.good{background:#95bb4a}.hist-badge.book{background:#b58863}.hist-badge.inaccuracy{background:#f7c631}.hist-badge.mistake{background:#ffa459}.hist-badge.blunder{background:#fa412d}.hist-badge.checkmate{background:#e7edf1}
+.hist-cpl{margin-left:auto;color:var(--muted-2);font-size:9px;font-variant-numeric:tabular-nums}
+.hist-open{display:inline-flex;margin-top:9px;font:800 10.5px/1 Inter,system-ui,sans-serif;color:var(--accent);text-decoration:none;border:1px solid var(--accent-line);background:var(--accent-soft);padding:8px 10px;border-radius:9px}
 .variant-notice{margin:0 0 10px;padding:10px 11px;border:1px solid rgba(255,184,77,.55);border-radius:12px;background:linear-gradient(180deg,rgba(255,184,77,.16),rgba(255,122,89,.10));color:var(--text);box-shadow:0 8px 22px rgba(0,0,0,.18)}
 .variant-notice[hidden]{display:none !important}
 .vn-title{font:800 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffd28a;margin-bottom:5px}
@@ -5762,6 +5872,9 @@ textarea:focus{border-color:var(--accent);outline:none}
     <button class="tab-btn active" type="button" role="tab" id="tab-play" aria-selected="true" aria-controls="panel-play" data-tab="play">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.3 12.4 8l-6.9 4.7V3.3Z"/></svg>Play
     </button>
+    <button class="tab-btn" type="button" role="tab" id="tab-games" aria-selected="false" aria-controls="panel-games" data-tab="games" tabindex="-1">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 3.2h9.6M3.2 6.4h9.6M3.2 9.6h6.2M3.2 12.8h4.4"/><circle cx="12.1" cy="11.4" r="2.1"/><path d="m13.7 13 1.2 1.2"/></svg>Games
+    </button>
     <button class="tab-btn" type="button" role="tab" id="tab-board" aria-selected="false" aria-controls="panel-board" data-tab="board" tabindex="-1">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M8 2.5v11M2.5 8h11"/></svg>Board
     </button>
@@ -5781,6 +5894,15 @@ textarea:focus{border-color:var(--accent);outline:none}
       <div id="mode-grid" class="mode-grid" role="radiogroup" aria-label="Playing mode">${modeCardsHtml}</div>
       <select id="mode" aria-label="Playing mode" hidden>${modeOptionsHtml}</select>
       <div class="hint" style="margin-top:6px" data-i18n="modes_hint">Each mode sets engine strength, move style, opening pool and sound preset. Your theme and accent stay unchanged.</div>
+      <div class="error-rate-card" id="error-rate-card">
+        <div class="er-head"><span id="error-rate-label">Mistake rate</span><b id="error-rate-value">2%</b></div>
+        <div class="er-controls">
+          <button class="er-step" id="error-rate-down" type="button" aria-label="Fewer mistakes">−</button>
+          <input id="error-rate" type="range" min="0" max="100" step="1" value="2" aria-label="Mistake rate for selected mode">
+          <button class="er-step" id="error-rate-up" type="button" aria-label="More mistakes">+</button>
+        </div>
+        <div class="hint er-hint" id="error-rate-hint">Chance for this mode to choose a weaker move after the opening. 0% keeps the engine best.</div>
+      </div>
 
       <div class="group-label">Focus <span class="gl-right" id="focus-label">Balanced</span></div>
       <div id="focus-grid" class="focus-grid" role="radiogroup" aria-label="Study focus">${focusCardsHtml}</div>
@@ -5829,6 +5951,25 @@ textarea:focus{border-color:var(--accent);outline:none}
         </div>
         <div class="row sess-wdl"><span>W / D / L</span><span class="sess-wdl-vals" id="sess-wdl" data-result="">0 / 0 / 0</span></div>
         <div class="session-foot"><span class="hint">Only your moves with an engine evaluation before and after are counted.</span><button class="mini-btn" id="session-reset" type="button">Reset</button></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="panel-games" aria-labelledby="tab-games" data-panel="games" hidden>
+      <div id="history-list-view">
+        <div class="group-label">Game history <span class="gl-right" id="hist-count"></span></div>
+        <div class="hist-actions">
+          <button class="hist-btn" id="hist-export" type="button">Export</button>
+          <button class="hist-btn" id="hist-import-btn" type="button">Import</button>
+          <input id="hist-import" type="file" accept="application/json,.json" hidden>
+          <button class="hist-btn danger" id="hist-clear" type="button">Clear</button>
+        </div>
+        <div class="hint" style="margin:0 0 8px">Completed games from this browser only. No account, no upload.</div>
+        <div id="history-list" class="hist-list"></div>
+        <div class="hist-empty" id="history-empty">No completed games yet.<br>Finish a chess.com or Lichess game and PocketFish will save a local review.</div>
+      </div>
+      <div id="history-detail-view" hidden>
+        <button class="hist-back" id="hist-back" type="button">← Back to games</button>
+        <div id="history-detail"></div>
       </div>
     </div>
 
@@ -5975,7 +6116,7 @@ textarea:focus{border-color:var(--accent);outline:none}
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
     const nameEl = el("theme-name");
-    if (nameEl) nameEl.textContent = themeLabel(theme);
+    if (nameEl) setTranslatedText(nameEl, themeLabel(theme));
   }
   function setTheme(value2, persist = true) {
     theme = themeId(value2);
@@ -6699,7 +6840,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     const speedLabel = el("drag-speed-val");
     if (!speedLabel) return;
     const text = dragSpeedMode === "manual" ? String(dragSpeed) : "Auto \u00B7 L" + dragTiming().level;
-    if (speedLabel.textContent !== text) speedLabel.textContent = text;
+    setTranslatedText(speedLabel, text);
     const slider = el("drag-speed");
     if (slider) {
       slider.disabled = dragSpeedMode !== "manual";
@@ -6708,7 +6849,24 @@ textarea:focus{border-color:var(--accent);outline:none}
     const modeSelect = el("drag-speed-mode");
     if (modeSelect && modeSelect.value !== dragSpeedMode) modeSelect.value = dragSpeedMode;
   }
+  function syncErrorRateUI() {
+    const rate = effectiveModeErrorRate(mode);
+    const slider = _elReal("error-rate");
+    const value = _elReal("error-rate-value");
+    if (slider) {
+      slider.value = String(rate);
+      slider.setAttribute("aria-valuetext", rate + "%");
+    }
+    if (value) value.textContent = rate + "%";
+  }
+  function setModeErrorRate(value2, persist = true) {
+    modeErrorOverrides[mode] = clampErrorRate(value2);
+    syncErrorRateUI();
+    if (persist) save();
+    dirty = true;
+  }
   function syncModePicker() {
+    syncErrorRateUI();
     shadow.querySelectorAll("[data-set-mode]").forEach((btn) => {
       const on = btn.dataset.setMode === mode;
       btn.classList.toggle("active", on);
@@ -6717,7 +6875,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     const sel = el("mode");
     if (sel && sel.value !== mode) sel.value = mode;
     const lbl = el("mode-label");
-    if (lbl) lbl.textContent = (MODES[mode] || MODES.expert).label;
+    if (lbl) setTranslatedText(lbl, (MODES[mode] || MODES.expert).label);
   }
   function syncFocusPicker() {
     shadow.querySelectorAll("[data-set-focus]").forEach((btn) => {
@@ -6728,7 +6886,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     const sel = el("study-focus");
     if (sel && sel.value !== studyFocus) sel.value = studyFocus;
     const lbl = el("focus-label");
-    if (lbl) lbl.textContent = (STUDY_FOCI[studyFocus] || STUDY_FOCI.balanced).label;
+    if (lbl) setTranslatedText(lbl, (STUDY_FOCI[studyFocus] || STUDY_FOCI.balanced).label);
   }
   function syncArrowControls() {
     const alts = _elReal("arrow-alts");
@@ -6819,11 +6977,18 @@ textarea:focus{border-color:var(--accent);outline:none}
       hashfull: engineHashfull
     };
   }
-  function setTranslatedText(node, text) {
-    if (!node || typeof node.textContent !== "string") return;
-    if (node.textContent === text) return;
-    if (lang === "ru" && node.textContent === ruTranslate(text)) return;
-    node.textContent = text;
+  // Write dynamic text straight into its final language (RU never flashes English first).
+  // Optional third argument supplies an already-composed Russian string for composite text.
+  function setTranslatedText(node, text, translated) {
+    if (!node) return;
+    const src = String(text == null ? "" : text);
+    const out = translated !== void 0 ? String(translated) : (lang === "ru" ? ruTranslate(src) : src);
+    if (node.textContent !== out) node.textContent = out;
+    const tn = node.firstChild;
+    if (tn && tn.nodeType === 3 && !tn.nextSibling) {
+      tn._ruSrcFull = src;
+      tn._ruOut = out !== src ? out : null;
+    }
   }
   function renderEngineStatus() {
     const box = _elReal("engine-status");
@@ -6887,20 +7052,22 @@ textarea:focus{border-color:var(--accent);outline:none}
     host.dataset.mode = mode;
     host.dataset.focus = studyFocus;
     const settings = searchSettings(mode, depth);
-    el("mode-hint").textContent = `${settings.description}. Skill ${settings.skill}/20 \xB7 depth \u2264 ${settings.depth} \xB7 ${settings.time / 1e3}s \xB7 ${settings.hash}MB hash \xB7 ${STUDY_FOCI[studyFocus].label} focus.`;
-    el("status").textContent = status;
-    el("board").textContent = boardStatus;
+    const modeHintSrc = `${settings.description}. Skill ${settings.skill}/20 \xB7 depth \u2264 ${settings.depth} \xB7 ${settings.time / 1e3}s \xB7 ${settings.hash}MB hash \xB7 ${STUDY_FOCI[studyFocus].label} focus.`;
+    const modeHintRu = `${ruTranslate(settings.description)}. Сила ${settings.skill}/20 \xB7 глубина \u2264 ${settings.depth} \xB7 ${settings.time / 1e3} с \xB7 ${settings.hash} МБ хеш \xB7 ${ruTranslate(STUDY_FOCI[studyFocus].label)}: фокус.`;
+    setTranslatedText(el("mode-hint"), modeHintSrc, lang === "ru" ? modeHintRu : void 0);
+    setTranslatedText(el("status"), status);
+    setTranslatedText(el("board"), boardStatus);
     const playerTurnNow = isPlayersTurn();
     const displayMove = heroMoveUci();
     const displayLine = heroLine();
     const pv = displayMove && current ? legalPV(current, [displayMove]) : [];
     const bestText = pv[0]?.san ?? "\u2014";
-    el("best").textContent = bestText;
+    if (el("best").textContent !== bestText) el("best").textContent = bestText;
     if (playerTurnNow && bestText !== "\u2014" && bestText !== lastBestMove) {
       lastBestMove = bestText;
       playSound("best");
     }
-    el("turn").textContent = current ? `${current.split(" ")[1] === "w" ? "White" : "Black"} to move` : "Waiting for verified position";
+    setTranslatedText(el("turn"), current ? `${current.split(" ")[1] === "w" ? "White" : "Black"} to move` : "Waiting for verified position");
     let evalPct = 50;
     if (displayLine) {
       if (displayLine.mate !== void 0) {
@@ -6912,9 +7079,9 @@ textarea:focus{border-color:var(--accent);outline:none}
     }
     el("evalfill").style.width = `${evalPct}%`;
     el("tactic").classList.toggle("found", playerTurnNow && (!!sacrifice || host.dataset.moveSource === "opening" || !!styleNote));
-    el("tactic").textContent = !playerTurnNow
+    setTranslatedText(el("tactic"), !playerTurnNow
       ? (displayMove ? "Opponent prediction · not a move instruction" : "")
-      : (styleNote || (sacrifice ? `!! Sound sacrifice candidate: ${sacrifice.san} invests a ${sacrifice.piece}. Near-best at depth ${sacrifice.depth}.` : ""));
+      : (styleNote || (sacrifice ? `!! Sound sacrifice candidate: ${sacrifice.san} invests a ${sacrifice.piece}. Near-best at depth ${sacrifice.depth}.` : "")));
     el("tactic").title = "";
     renderOpeningHint();
     renderProfileHint();
@@ -6924,29 +7091,31 @@ textarea:focus{border-color:var(--accent);outline:none}
       if (playerTurnNow && guide.promotion && selectedMove.length === 5) promotionAdvice = { from: selectedMove.slice(0, 2), to: selectedMove.slice(2, 4), color: current.split(" ")[1], message: guide.promotion, fen: current };
       const promotion = playerTurnNow ? (guide.promotion || (promotionInProgress ? promotionAdvice?.message : "") || "") : "";
       if (!playerTurnNow) {
-        el("action").textContent = displayMove
+        setTranslatedText(el("action"), displayMove
           ? "Opponent's turn — the dashed cyan arrow is a prediction of their move. Your move hints return on your turn."
-          : "Waiting for opponent prediction.";
+          : "Waiting for opponent prediction.");
       } else {
-        el("action").textContent = selectedMove ? guide.action : promotionInProgress ? "Choose the promotion piece shown below." : "Waiting for a move recommendation.";
+        setTranslatedText(el("action"), selectedMove ? guide.action : promotionInProgress ? "Choose the promotion piece shown below." : "Waiting for a move recommendation.");
       }
-      el("promotion").textContent = promotion;
+      setTranslatedText(el("promotion"), promotion);
       el("promotion").hidden = !promotion;
-      el("study-note").textContent = guide.focusNote;
-      el("material").textContent = guide.material;
-      el("continuation").textContent = guide.continuation;
+      setTranslatedText(el("study-note"), guide.focusNote);
+      setTranslatedText(el("material"), guide.material);
+      setTranslatedText(el("continuation"), guide.continuation);
       const plansEl = _elReal("plans");
-      if (plansEl && typeof plansEl.replaceChildren === "function") {
+      const plansSig = lang + "\u001f" + guide.plans.join("\u001f");
+      if (plansEl && plansEl.dataset.sig !== plansSig && typeof plansEl.replaceChildren === "function") {
+        plansEl.dataset.sig = plansSig;
         plansEl.replaceChildren(...guide.plans.map((text) => {
           const item = document.createElement("li");
-          item.textContent = text;
           item.style.cssText = "border:0;padding:3px 0;font-size:11px";
+          setTranslatedText(item, text);
           return item;
         }));
       }
     } else {
-      el("action").textContent = promotionInProgress ? "Choose the promotion piece shown below." : "";
-      el("promotion").textContent = promotionInProgress ? promotionAdvice?.message ?? "" : "";
+      setTranslatedText(el("action"), promotionInProgress ? "Choose the promotion piece shown below." : "");
+      setTranslatedText(el("promotion"), promotionInProgress ? promotionAdvice?.message ?? "" : "");
       el("promotion").hidden = !promotionInProgress;
     }
     // PocketFish v3 UI state sync
@@ -6960,19 +7129,18 @@ textarea:focus{border-color:var(--accent);outline:none}
     var streamBtn = el("btn-stream");
     if (streamBtn) {
       streamBtn.classList.toggle("on", streamProof);
-      const streamLbl = el("stream-btn-label");
-      if (streamLbl) streamLbl.textContent = streamProof ? "Stream Safe is on" : "Hide panel now";
+      setTranslatedText(el("stream-btn-label"), streamProof ? "Stream Safe is on" : "Hide panel now");
     }
     var streamEye = el("stream-eye");
     if (streamEye) { streamEye.classList.toggle("armed", streamProof); streamEye.setAttribute("aria-pressed", streamProof ? "true" : "false"); }
     // color badge in header
     var badge = el("color-badge");
-    if (badge) { badge.innerHTML = "playing as <b>" + (flipped ? "Black" : "White") + "</b>"; }
+    if (badge) { badge.innerHTML = (lang === "ru" ? "вы играете за <b>" : "playing as <b>") + (flipped ? ruTranslate("Black") : ruTranslate("White")) + "</b>"; }
     syncModePicker();
     syncFocusPicker();
     // move score
-    if (el("move-score") && displayLine) { el("move-score").textContent = scoreLabel(displayLine, current ? current.split(" ")[1] : "w"); }
-    else if (el("move-score")) { el("move-score").textContent = ""; }
+    if (el("move-score") && displayLine) { setTranslatedText(el("move-score"), scoreLabel(displayLine, current ? current.split(" ")[1] : "w")); }
+    else if (el("move-score")) { setTranslatedText(el("move-score"), ""); }
     renderSession();
   }
   function beginEngineSearch() {
@@ -7332,6 +7500,355 @@ textarea:focus{border-color:var(--accent);outline:none}
     }
     setTranslatedText(_elReal("session-right"), movesText);
   }
+  // ---- Game history / local review library ----
+  var HISTORY_STORAGE_KEY = "gameHistory";
+  var HISTORY_LIMIT = 100;
+  var gameHistory = [];
+  var historyLoaded = false;
+  var reviewGame = null;
+  var pendingReviewMove = null;
+  var historyOpenId = null;
+
+  function histEsc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function reviewIdentity() {
+    try {
+      const site = hostIsLichess() ? "lichess" : hostIsChessCom() ? "chesscom" : "";
+      if (!site) return null;
+      let m = null;
+      if (site === "lichess") {
+        m = location.pathname.match(/\/game\/([A-Za-z0-9]+)/) || location.pathname.match(/^\/([A-Za-z0-9]{8,12})(?:\/|$)/);
+      } else {
+        m = location.pathname.match(/\/game\/(?:(live|daily|computer)\/)?(\d+)/);
+        if (m) m = [m[0], m[2]];
+      }
+      if (!m || !m[1]) return null;
+      const gameId = m[1];
+      return { site, gameId, id: site + ":" + gameId, url: location.href.split("#")[0] };
+    } catch {
+      return null;
+    }
+  }
+  function newReviewGame(id) {
+    return {
+      schema: 1, id: id.id, site: id.site, gameId: id.gameId, url: id.url,
+      startedAt: new Date().toISOString(), endedAt: "", playerColor: flipped ? "b" : "w",
+      result: "", opening: "", moves: [], summary: null, pgn: ""
+    };
+  }
+  function resetReviewForPath() {
+    pendingReviewMove = null;
+    const id = reviewIdentity();
+    reviewGame = id ? newReviewGame(id) : null;
+  }
+  function reviewOpeningName() {
+    try {
+      return openingPref && openingPref !== "auto" && OPENINGS[openingPref] ? OPENINGS[openingPref].name : "Auto / free play";
+    } catch {
+      return "";
+    }
+  }
+  function recordReviewMove(move, prevFen, afterFen, settled) {
+    if (!reviewGame || !move || !move.uci || !prevFen) return;
+    try {
+      const side = prevFen.split(" ")[1];
+      const ranked = settled ? [...lines.values()].sort((a, b) => a.rank - b.rank) : [];
+      const beforeWhite = settled ? lineWhiteCp(ranked[0], side) : null;
+      let classification = "";
+      try {
+        const item = moveItems().find((it) => it.move === move.uci && it.line);
+        if (item) classification = classifyMoveBadge(item, ranked[0], ranked[1]) || "";
+      } catch {
+      }
+      const rec = {
+        ply: reviewGame.moves.length + 1,
+        color: move.color,
+        uci: move.uci,
+        san: move.san || move.uci,
+        from: move.uci.slice(0, 2),
+        to: move.uci.slice(2, 4),
+        promotion: move.uci[4] || "",
+        beforeKey: fenKey(prevFen),
+        afterKey: fenKey(afterFen),
+        evalBefore: beforeWhite,
+        evalAfter: null,
+        cpl: null,
+        accuracy: null,
+        classification,
+        bestUci: ranked[0]?.pv?.[0] || selectedMove || ""
+      };
+      reviewGame.moves.push(rec);
+      pendingReviewMove = { index: reviewGame.moves.length - 1, afterKey: rec.afterKey, color: move.color, beforeWhite };
+    } catch {
+    }
+  }
+  function finalizeReviewMove(afterWhite, positionKey) {
+    const p = pendingReviewMove;
+    if (!p) return;
+    pendingReviewMove = null;
+    const rec = reviewGame?.moves?.[p.index];
+    if (!rec || rec.afterKey !== positionKey) return;
+    if (afterWhite === null || afterWhite === void 0) {
+      if (!rec.classification) rec.classification = "book";
+      return;
+    }
+    rec.evalAfter = afterWhite;
+    if (p.beforeWhite === null || p.beforeWhite === void 0) return;
+    const sign = p.color === "w" ? 1 : -1;
+    const beforeCp = p.beforeWhite * sign;
+    const afterCp = afterWhite * sign;
+    const loss = Math.max(0, Math.min(STATS_CPL_CAP, beforeCp - afterCp));
+    const diff = Math.max(0, cpToWinPercent(beforeCp) - cpToWinPercent(afterCp));
+    const accuracy = Math.min(100, Math.max(0, 103.1668 * Math.exp(-0.04354 * diff) - 3.1669));
+    rec.cpl = Math.round(loss * 10) / 10;
+    rec.accuracy = Math.round(accuracy * 10) / 10;
+    if (!rec.classification) {
+      rec.classification = loss > 300 ? "blunder" : loss > 100 ? "mistake" : loss > 50 ? "inaccuracy" : loss <= 15 ? "best" : "good";
+    }
+  }
+  function reviewSummary(game) {
+    const player = game.playerColor || "w";
+    const own = (game.moves || []).filter((m) => m.color === player && Number.isFinite(m.accuracy));
+    const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+    return {
+      playerMoves: own.length,
+      accuracy: avg(own.map((m) => m.accuracy)),
+      cpl: avg(own.map((m) => m.cpl)),
+      mistakes: own.filter((m) => m.classification === "mistake" || (Number.isFinite(m.cpl) && m.cpl > 100)).length,
+      blunders: own.filter((m) => m.classification === "blunder" || (Number.isFinite(m.cpl) && m.cpl > 300)).length,
+      totalMoves: game.moves?.length || 0
+    };
+  }
+  function reviewPgnResult(game) {
+    if (game.result === "d") return "1/2-1/2";
+    if (game.result !== "w" && game.result !== "l") return "*";
+    const playerWhite = game.playerColor !== "b";
+    const playerWon = game.result === "w";
+    return (playerWhite ? playerWon : !playerWon) ? "1-0" : "0-1";
+  }
+  function buildReviewPgn(game) {
+    const date = (game.endedAt || game.startedAt || new Date().toISOString()).slice(0, 10).replace(/-/g, ".");
+    const result = reviewPgnResult(game);
+    const siteUrl = game.site === "lichess" ? "https://lichess.org" : "https://www.chess.com";
+    const headers = [
+      `[Event "PocketFish local game"]`,
+      `[Site "${siteUrl}"]`,
+      `[Date "${date}"]`,
+      `[White "${game.playerColor === "b" ? "Opponent" : "Player"}"]`,
+      `[Black "${game.playerColor === "b" ? "Player" : "Opponent"}"]`,
+      `[Result "${result}"]`
+    ];
+    let body = "";
+    let no = 1;
+    for (const m of game.moves || []) {
+      if (m.color === "w") body += `${no}. ${m.san} `;
+      else { body += `${m.san} `; no++; }
+    }
+    if (result !== "*") body += result;
+    return headers.join("\n") + "\n\n" + body.trim() + "\n";
+  }
+  function persistGameHistory() {
+    try {
+      Promise.resolve(chrome.storage.local.set({ [HISTORY_STORAGE_KEY]: gameHistory.slice(0, HISTORY_LIMIT) })).catch(() => {});
+    } catch {
+    }
+  }
+  function completeReviewGame(result) {
+    if (!reviewGame || !reviewGame.id) return;
+    if (reviewGame.completedResult === result) return;
+    try {
+      reviewGame.result = result || reviewGame.result || "a";
+      reviewGame.endedAt = new Date().toISOString();
+      reviewGame.playerColor = flipped ? "b" : "w";
+      reviewGame.opening = reviewOpeningName();
+      reviewGame.summary = reviewSummary(reviewGame);
+      if (!reviewGame.pgn) reviewGame.pgn = buildReviewPgn(reviewGame);
+      const record = JSON.parse(JSON.stringify(reviewGame));
+      const idx = gameHistory.findIndex((g) => g.id === record.id);
+      if (idx >= 0) {
+        const old = gameHistory[idx];
+        if ((old.moves?.length || 0) > (record.moves?.length || 0)) {
+          old.result = record.result;
+          old.endedAt = record.endedAt;
+          old.url = record.url || old.url;
+          old.playerColor = record.playerColor || old.playerColor;
+          if (!old.pgn && record.pgn) old.pgn = record.pgn;
+        } else {
+          gameHistory[idx] = record;
+        }
+      } else {
+        gameHistory.unshift(record);
+      }
+      gameHistory.sort((a, b) => String(b.endedAt || b.startedAt || "").localeCompare(String(a.endedAt || a.startedAt || "")));
+      if (gameHistory.length > HISTORY_LIMIT) gameHistory.length = HISTORY_LIMIT;
+      persistGameHistory();
+      reviewGame.completedResult = result;
+      renderHistoryList();
+      if (historyOpenId === record.id) renderHistoryDetail(record.id);
+    } catch {
+    }
+  }
+  function formatHistDate(iso) {
+    try {
+      return new Date(iso).toLocaleString(lang === "ru" ? "ru-RU" : "en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    } catch {
+      return "";
+    }
+  }
+  function histResultBadge(result) {
+    const r = ["w", "d", "l"].includes(result) ? result : "a";
+    const label = r === "w" ? "W" : r === "l" ? "L" : r === "d" ? "½" : "•";
+    return `<span class="hist-result ${r}">${label}</span>`;
+  }
+  function renderHistoryList() {
+    const list = _elReal("history-list");
+    const empty = _elReal("history-empty");
+    const count = _elReal("hist-count");
+    if (!list) return;
+    if (count) count.textContent = gameHistory.length ? String(gameHistory.length) : "";
+    if (empty) empty.style.display = gameHistory.length ? "none" : "block";
+    list.innerHTML = gameHistory.map((g) => {
+      const s = g.summary || {};
+      const acc = Number.isFinite(s.accuracy) ? Math.round(s.accuracy) + "%" : "—";
+      const moves = s.totalMoves ?? g.moves?.length ?? 0;
+      const opening = g.opening || "Chess game";
+      return `<button class="hist-card" type="button" data-hist-id="${histEsc(g.id)}">
+        <span class="hist-card-top">
+          <span class="hist-site">${histEsc(g.site === "lichess" ? "Lichess" : "chess.com")}</span>
+          <span class="hist-date">${histEsc(formatHistDate(g.endedAt || g.startedAt))}</span>
+          ${histResultBadge(g.result)}
+        </span>
+        <span class="hist-card-mid"><span class="hist-opening">${histEsc(opening)}</span></span>
+        <span class="hist-meta"><span><b>${moves}</b> moves</span><span><b>${acc}</b> acc</span><span><b>${s.blunders ?? 0}</b> blunders</span><span><b>${s.mistakes ?? 0}</b> mistakes</span></span>
+      </button>`;
+    }).join("");
+    if (lang === "ru") applyLanguageRu(list);
+  }
+  function histMoveCell(move) {
+    if (!move) return `<div class="hist-move-cell"></div>`;
+    const acc = Number.isFinite(move.accuracy) ? `<span class="hist-cpl">${Math.round(move.accuracy)}%</span>` : "";
+    return `<div class="hist-move-cell"><span class="hist-badge ${histEsc(move.classification || "")}"></span><span class="hist-san">${histEsc(move.san)}</span>${acc}</div>`;
+  }
+  function histEvalGraph(moves) {
+    const pts = (moves || []).map((m, i) => {
+      const cp = Number.isFinite(m.evalAfter) ? Math.max(-1000, Math.min(1000, m.evalAfter)) : 0;
+      const x = moves.length <= 1 ? 14 : 14 + (i / (moves.length - 1)) * 252;
+      const y = 38 - (cp / 1000) * 30;
+      return [x, y];
+    });
+    const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    return `<svg class="hist-graph" viewBox="0 0 280 76" preserveAspectRatio="none" aria-label="Evaluation graph">
+      <line x1="10" y1="38" x2="270" y2="38" stroke="#334453" stroke-width="1" stroke-dasharray="3 4"/>
+      <path d="${line}" fill="none" stroke="#ff7a59" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  function renderHistoryDetail(id) {
+    const g = gameHistory.find((x) => x.id === id);
+    const root = _elReal("history-detail");
+    const listView = _elReal("history-list-view");
+    const detailView = _elReal("history-detail-view");
+    if (!g || !root || !listView || !detailView) return;
+    historyOpenId = id;
+    listView.hidden = true;
+    detailView.hidden = false;
+    const s = g.summary || reviewSummary(g);
+    const moves = g.moves || [];
+    let rows = "";
+    for (let i = 0; i < moves.length; i += 2) {
+      rows += `<div class="hist-move-row"><div class="hist-move-no">${Math.floor(i / 2) + 1}.</div>${histMoveCell(moves[i])}${histMoveCell(moves[i + 1])}</div>`;
+    }
+    const stat = (label, value) => `<div class="hist-stat"><span>${label}</span><b>${value}</b></div>`;
+    root.innerHTML = `
+      <div class="hist-detail-head">
+        <div><div class="hist-detail-title">${histEsc(g.site === "lichess" ? "Lichess game" : "chess.com game")}</div>
+        <div class="hist-detail-sub">${histEsc(formatHistDate(g.endedAt || g.startedAt))} · ${histEsc(g.opening || "Chess opening")}</div></div>
+        ${histResultBadge(g.result)}
+      </div>
+      <div class="hist-summary">
+        ${stat("Accuracy", Number.isFinite(s.accuracy) ? Math.round(s.accuracy) + "%" : "—")}
+        ${stat("Avg CPL", Number.isFinite(s.cpl) ? Math.round(s.cpl) : "—")}
+        ${stat("Moves", s.totalMoves ?? moves.length)}
+        ${stat("Mistakes", s.mistakes ?? 0)}
+        ${stat("Blunders", s.blunders ?? 0)}
+        ${stat("Your moves", s.playerMoves ?? 0)}
+      </div>
+      ${histEvalGraph(moves)}
+      <div class="hist-moves">${rows || `<div class="hist-empty">No move list stored for this game.</div>`}</div>
+      <a class="hist-open" href="${histEsc(g.url || "#")}" target="_blank" rel="noopener">Open original game ↗</a>`;
+    if (lang === "ru") applyLanguageRu(root);
+  }
+  function closeHistoryDetail() {
+    historyOpenId = null;
+    const listView = _elReal("history-list-view");
+    const detailView = _elReal("history-detail-view");
+    if (listView) listView.hidden = false;
+    if (detailView) detailView.hidden = true;
+    renderHistoryList();
+  }
+  function renderHistory() {
+    if (historyOpenId && gameHistory.some((g) => g.id === historyOpenId)) renderHistoryDetail(historyOpenId);
+    else closeHistoryDetail();
+  }
+  try {
+    _elReal("hist-back")?.addEventListener("click", closeHistoryDetail);
+    _elReal("history-list")?.addEventListener("click", (e) => {
+      const card = e.target?.closest?.("[data-hist-id]");
+      if (card) renderHistoryDetail(card.dataset.histId);
+    });
+    _elReal("hist-export")?.addEventListener("click", () => {
+      try {
+        const blob = new Blob([JSON.stringify(gameHistory, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "pocketfish-game-history.json";
+        document.documentElement.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch {
+      }
+    });
+    _elReal("hist-import-btn")?.addEventListener("click", () => _elReal("hist-import")?.click());
+    _elReal("hist-import")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const arr = Array.isArray(data) ? data : Array.isArray(data.games) ? data.games : [];
+        const byId = new Map(gameHistory.map((g) => [g.id, g]));
+        for (const g of arr) if (g && g.id && Array.isArray(g.moves)) byId.set(g.id, g);
+        gameHistory = [...byId.values()].sort((a, b) => String(b.endedAt || b.startedAt || "").localeCompare(String(a.endedAt || a.startedAt || ""))).slice(0, HISTORY_LIMIT);
+        persistGameHistory();
+        renderHistory();
+      } catch {
+      } finally {
+        e.target.value = "";
+      }
+    });
+    _elReal("hist-clear")?.addEventListener("click", () => {
+      if (!gameHistory.length) return;
+      if (window.confirm(tr("Clear all locally saved PocketFish games?"))) {
+        gameHistory = [];
+        historyOpenId = null;
+        persistGameHistory();
+        closeHistoryDetail();
+      }
+    });
+  } catch {
+  }
+  try {
+    chrome.storage.local.get([HISTORY_STORAGE_KEY]).then((s) => {
+      const arr = s && Array.isArray(s[HISTORY_STORAGE_KEY]) ? s[HISTORY_STORAGE_KEY] : [];
+      gameHistory = arr.filter((g) => g && g.id && Array.isArray(g.moves)).slice(0, HISTORY_LIMIT);
+      historyLoaded = true;
+      renderHistoryList();
+    }).catch(() => { historyLoaded = true; });
+  } catch {
+    historyLoaded = true;
+  }
+
   function lineWhiteCp(line, turn) {
     if (!line) return null;
     const sign = turn === "w" ? 1 : -1;
@@ -7403,15 +7920,18 @@ textarea:focus{border-color:var(--accent);outline:none}
     return winner === "draw" ? "d" : winner === player ? "w" : "l";
   }
   function updateSessionResult() {
-    if (sessionStats.result) return;
     const r = detectGameResult();
     if (!r) return;
-    sessionStats.result = r;
-    sessionTouched = true;
-    saveSessionStats();
-    renderSession();
+    if (!sessionStats.result) {
+      sessionStats.result = r;
+      sessionTouched = true;
+      saveSessionStats();
+      renderSession();
+    }
+    completeReviewGame(r);
   }
   function finalizePendingStats(afterWhite, positionKey) {
+    finalizeReviewMove(afterWhite, positionKey);
     const p = pendingStatsMove;
     if (!p) return;
     if (!positionKey || p.afterKey !== positionKey) {
@@ -7479,6 +7999,7 @@ textarea:focus{border-color:var(--accent);outline:none}
       resetAutoPick();
       if (sessionStats.key !== sessionStorageKey() || sessionStats.moves || sessionStats.result) resetSessionStats(true);
       pendingStatsMove = null;
+      resetReviewForPath();
       sessionStartChecked = false;
       current = "";
       bridgeFen = null;
@@ -7715,6 +8236,9 @@ textarea:focus{border-color:var(--accent);outline:none}
         }
       }
     }
+    if (playedMoves.length === 1 && prevFen && fenKey(prevFen) === fenKey(soundPrev)) {
+      recordReviewMove(playedMoves[0], soundPrev, fen, analysisSettled);
+    }
     setPosition(fen);
     updateSessionResult();
     if (!changed && status === "Waiting for board to settle" && !engineFailed) {
@@ -7765,6 +8289,9 @@ textarea:focus{border-color:var(--accent);outline:none}
     const card = e.target && e.target.closest ? e.target.closest("[data-set-mode]") : null;
     if (card) selectMode(card.dataset.setMode);
   });
+  el("error-rate").addEventListener("input", (e) => setModeErrorRate(e.target.value, true));
+  _elReal("error-rate-down")?.addEventListener("click", () => setModeErrorRate(effectiveModeErrorRate(mode) - 1, true));
+  _elReal("error-rate-up")?.addEventListener("click", () => setModeErrorRate(effectiveModeErrorRate(mode) + 1, true));
   var focusGridEl = _elReal("focus-grid");
   if (focusGridEl) focusGridEl.addEventListener("click", (e) => {
     const card = e.target && e.target.closest ? e.target.closest("[data-set-focus]") : null;
@@ -7852,7 +8379,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     renderProfiles();
     render();
     status = `Profile "${name}" saved`;
-    el("status").textContent = status;
+    setTranslatedText(el("status"), status);
   });
   (el("profile-delete")||{addEventListener:()=>{}}).addEventListener("click", () => {
     const name = (el("profile")||{}).value || activeProfile;
@@ -7863,7 +8390,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     renderProfiles();
     render();
     status = `Profile "${name}" deleted`;
-    el("status").textContent = status;
+    setTranslatedText(el("status"), status);
   });
   renderThemeGrid();
   var themeGridEl = el("theme-grid");
@@ -7871,7 +8398,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     const card = e.target && e.target.closest ? e.target.closest("[data-set-theme]") : null;
     if (card) setTheme(card.dataset.setTheme);
   });
-  var TABS = ["play", "board", "style", "about"];
+  var TABS = ["play", "games", "board", "style", "about"];
   function showTab(name) {
     const next = TABS.includes(name) ? name : "play";
     shadow.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -7881,6 +8408,7 @@ textarea:focus{border-color:var(--accent);outline:none}
       btn.tabIndex = on ? 0 : -1;
     });
     shadow.querySelectorAll(".tab-panel").forEach((panel) => { panel.hidden = panel.dataset.panel !== next; });
+    if (next === "games") renderHistory();
   }
   shadow.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => showTab(btn.dataset.tab));
@@ -8019,11 +8547,11 @@ textarea:focus{border-color:var(--accent);outline:none}
   var _load=el("load"); if(_load) _load.addEventListener("click", () => {
     const fen = validFen(((el("fen")||{}).value||"").trim());
     if (!fen) {
-      el("error").textContent = "Invalid FEN or impossible check state.";
+      setTranslatedText(el("error"), "Invalid FEN or impossible check state.");
       return;
     }
     if (!board || readBoard(board).placement !== fen.split(" ")[0]) {
-      el("error").textContent = "FEN pieces do not match the visible board.";
+      setTranslatedText(el("error"), "FEN pieces do not match the visible board.");
       return;
     }
     el("error").textContent = "";
@@ -8109,9 +8637,9 @@ textarea:focus{border-color:var(--accent);outline:none}
   function renderProfileHint() {
     const hint = el("profile-hint");
     if (!hint) return;
-    if (activeProfile && profiles.some((p) => p.name === activeProfile)) hint.textContent = `Active profile: ${activeProfile}. Change settings as you like, then press Save to update it.`;
-    else if (profiles.length) hint.textContent = "Pick a profile to apply it, or save the current settings as a new one.";
-    else hint.textContent = "Save theme, accent, mode, focus, depth, opening and sound as a reusable profile.";
+    if (activeProfile && profiles.some((p) => p.name === activeProfile)) setTranslatedText(hint, `Active profile: ${activeProfile}. Change settings as you like, then press Save to update it.`);
+    else if (profiles.length) setTranslatedText(hint, "Pick a profile to apply it, or save the current settings as a new one.");
+    else setTranslatedText(hint, "Save theme, accent, mode, focus, depth, opening and sound as a reusable profile.");
   }
   function renderOpeningOptions() {
     const sel = el("opening");
@@ -8127,6 +8655,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     if (suggested.length) html += `<optgroup label="Suggested \xB7 ${esc(MODES[mode].label)}">${suggested.map((id) => `<option value="${id}">${esc(OPENINGS[id].name)}</option>`).join("")}</optgroup>`;
     html += `<optgroup label="All openings">${ids.map(opt).join("")}</optgroup>`;
     sel.innerHTML = html;
+    if (lang === "ru") applyLanguageRu(sel);
     sel.value = openingId(openingPref);
     renderOpeningColumnOptions();
   }
@@ -8144,6 +8673,7 @@ textarea:focus{border-color:var(--accent);outline:none}
       if (gambits.length) html += `<optgroup label="${side === "w" ? "White gambits" : "Black countergambits"}">${gambits.map(opt).join("")}</optgroup>`;
       if (others.length) html += `<optgroup label="${side === "w" ? "White openings" : "Black defences"}">${others.map(opt).join("")}</optgroup>`;
       sel.innerHTML = html;
+      if (lang === "ru") applyLanguageRu(sel);
       sel.value = openingId(side === "w" ? whiteOpening : blackOpening);
     }
     renderOpeningColumns();
@@ -8172,10 +8702,14 @@ textarea:focus{border-color:var(--accent);outline:none}
       const op = OPENINGS[activeOp];
       const ob = current ? openingBookMove(current) : null;
       const prefix = raw === "auto" ? "Auto \xB7 " : "";
-      hint.textContent = `${prefix}${op.name} (${op.eco}) \xB7 ${op.desc} ${current ? (ob ? `\xB7 Book move: ${ob.san}` : "\xB7 Out of book \u2014 mode takes over.") : ""}`.trim();
+      const src = `${prefix}${op.name} (${op.eco}) \xB7 ${op.desc} ${current ? (ob ? `\xB7 Book move: ${ob.san}` : "\xB7 Out of book \u2014 mode takes over.") : ""}`.trim();
+      const ru = `${raw === "auto" ? "Авто \xB7 " : ""}${op.name} (${op.eco}) \xB7 ${op.desc}${current ? (ob ? ` \xB7 Ход из книги: ${ob.san}` : " \xB7 Вне книги \u2014 решает режим.") : ""}`.trim();
+      setTranslatedText(hint, src, lang === "ru" ? ru : void 0);
     } else {
       const waiting = side === "b" ? " Black defence will be picked after White's first move." : "";
-      hint.textContent = `Auto \xB7 suggested for ${MODES[mode].label}: ${suggested.map((id) => OPENINGS[id].name).join(", ") || "free play"}.${waiting}`;
+      const src = `Auto \xB7 suggested for ${MODES[mode].label}: ${suggested.map((id) => OPENINGS[id].name).join(", ") || "free play"}.${waiting}`;
+      const ru = `Авто \xB7 рекомендуется для режима ${ruTranslate(MODES[mode].label)}: ${suggested.map((id) => OPENINGS[id].name).join(", ") || "свободная игра"}.${side === "b" ? " Защиту чёрных выберем после первого хода белых." : ""}`;
+      setTranslatedText(hint, src, lang === "ru" ? ru : void 0);
     }
   }
   function syncControls() {
@@ -8241,7 +8775,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     }
   }
   function save() {
-    chrome.storage.local.set({ auto, overlayEnabled, depth, mode, studyFocus, soundEnabled, soundVolume, autoMoveEnabled, humanMove: humanMode, opening: openingPref, whiteOpening, blackOpening, whiteCollapsed, blackCollapsed, autoCollapseColor, whiteSpeed, blackSpeed, showArrow, arrowStyle, arrowCount: arrowCountId(arrowCount), arrowAlternatives: showAlternatives, showReply, dragSpeedMode, dragSpeed, streamProof, theme, customAccent, panelPos, profiles, activeProfile });
+    chrome.storage.local.set({ auto, overlayEnabled, depth, mode, studyFocus, modeErrors: modeErrorOverrides, soundEnabled, soundVolume, autoMoveEnabled, humanMove: humanMode, opening: openingPref, whiteOpening, blackOpening, whiteCollapsed, blackCollapsed, autoCollapseColor, whiteSpeed, blackSpeed, showArrow, arrowStyle, arrowCount: arrowCountId(arrowCount), arrowAlternatives: showAlternatives, showReply, dragSpeedMode, dragSpeed, streamProof, theme, customAccent, panelPos, profiles, activeProfile });
   }
   // load privacy settings on startup
   try {
@@ -8272,12 +8806,18 @@ textarea:focus{border-color:var(--accent);outline:none}
     var el3 = shadow.getElementById(id); if (el3) el3.addEventListener('input', qcSavePrivacy);
   });
 
-  chrome.storage.local.get(["auto", "overlayEnabled", "depth", "mode", "studyFocus", "soundEnabled", "soundVolume", "autoMoveEnabled", "humanMove", "opening", "whiteOpening", "blackOpening", "whiteCollapsed", "blackCollapsed", "autoCollapseColor", "whiteSpeed", "blackSpeed", "showArrow", "arrowStyle", "arrowCount", "arrowAlternatives", "showReply", "dragSpeedMode", "dragSpeed", "streamProof", "theme", "customAccent", "panelPos", "profiles", "activeProfile"]).then((s) => {
+  chrome.storage.local.get(["auto", "overlayEnabled", "depth", "mode", "studyFocus", "modeErrors", "soundEnabled", "soundVolume", "autoMoveEnabled", "humanMove", "opening", "whiteOpening", "blackOpening", "whiteCollapsed", "blackCollapsed", "autoCollapseColor", "whiteSpeed", "blackSpeed", "showArrow", "arrowStyle", "arrowCount", "arrowAlternatives", "showReply", "dragSpeedMode", "dragSpeed", "streamProof", "theme", "customAccent", "panelPos", "profiles", "activeProfile"]).then((s) => {
     auto = s.auto !== false;
     overlayEnabled = s.overlayEnabled !== false;
     depth = Math.max(1, Math.min(40, Number(s.depth) || 16));
     mode = modeId(s.mode);
     studyFocus = focusId(s.studyFocus);
+    if (s.modeErrors && typeof s.modeErrors === "object") {
+      modeErrorOverrides = {};
+      for (const [id, value] of Object.entries(s.modeErrors)) {
+        if (MODES[id]) modeErrorOverrides[id] = clampErrorRate(value);
+      }
+    }
     // Saved theme/sound win over the mode preset on load; the preset only fills in missing keys.
     soundEnabled = s.soundEnabled !== void 0 ? s.soundEnabled !== false : true;
     soundVolume = s.soundVolume !== void 0 ? volumeId(s.soundVolume) : 1;
@@ -8440,8 +8980,19 @@ textarea:focus{border-color:var(--accent);outline:none}
     "Play": "Игра", "Board": "Доска", "Style": "Стиль", "About": "О нас",
     "Auto-Move": "Авто-ход", "Sound": "Звук", "Arrow": "Стрелка", "Analyze": "Анализ",
     "Mode": "Режим", "Focus": "Фокус", "Opening": "Дебют", "Engine": "Движок", "Session": "Сессия",
+    "Mistake rate": "Процент ошибок", "Fewer mistakes": "Меньше ошибок", "More mistakes": "Больше ошибок",
+    "Chance for this mode to choose a weaker move after the opening. 0% keeps the engine best.": "Вероятность выбрать более слабый ход после дебюта. 0% — всегда лучший ход движка.",
     "Accuracy": "Точность", "Avg CPL": "Средний CPL", "Mistakes": "Ошибки", "Blunders": "Зевки",
-    "W / D / L": "В / Н / П",
+    "W / D / L": "В / Н / П", "Games": "Игры", "Game history": "История партий",
+    "Export": "Экспорт", "Import": "Импорт", "Clear": "Очистить",
+    "Back to games": "Назад к партиям", "← Back to games": "← Назад к партиям",
+    "Moves": "Ходы", "Your moves": "Ваши ходы", "Open game": "Открыть партию",
+    "No completed games yet.": "Завершённых партий пока нет.",
+    "Finish a chess.com or Lichess game and PocketFish will save a local review.": "Заверши партию на chess.com или Lichess, и PocketFish сохранит локальный разбор.",
+    "Completed games from this browser only. No account, no upload.": "Завершённые партии хранятся только в этом браузере. Без аккаунта и отправки на сервер.",
+    "No move list stored for this game.": "Для этой партии список ходов не сохранён.",
+    "Chess opening": "Шахматный дебют", "Chess game": "Шахматная партия",
+    "Lichess game": "Партия Lichess", "chess.com game": "Партия chess.com",
     "Only your moves with an engine evaluation before and after are counted.": "Учитываются только ваши ходы с оценкой движка до и после хода.",
     "Predicted reply": "Предсказанный ответ", "Reply": "Ответ",
     "Dashed cyan prediction: on your turn it previews the opponent's reply from PV[1]; on the opponent's turn it shows their single predicted move. Not counted in the 1/2/3 arrows.": "Пунктирный голубой прогноз: в ваш ход показывает ожидаемый ответ противника из PV[1], а в ход противника — один предсказанный ход противника. Не входит в лимит 1/2/3 стрелок.",
@@ -8536,9 +9087,148 @@ textarea:focus{border-color:var(--accent);outline:none}
     [/^Profile "(.+)" applied$/, 'Профиль "$1" применён'],
     [/^Profile "(.+)" deleted$/, 'Профиль "$1" удалён']
   ];
+  // Additional RU entries and pattern rules for dynamic / composed strings.
+  Object.assign(I18N_RU, {
+    // Mode labels, focus labels and coaching notes
+    "Rookie": "Новичок", "Casual": "Любитель", "Club": "Клубный", "Blitz": "Блиц",
+    "Chaos": "Хаос", "Tactician": "Тактик", "Berserker": "Берсерк", "Gambiteer": "Гамбитчик",
+    "Defender": "Защитник", "Stealth": "Стелс", "Endgame": "Эндшпиль", "Expert": "Эксперт",
+    "Master": "Мастер", "Ultra": "Ультра",
+    "Balanced": "Сбалансированный", "Tactics": "Тактика", "Calculation": "Расчёт",
+    "King Safety": "Безопасность короля", "Initiative": "Инициатива", "Openings": "Дебюты",
+    "Develop pieces, secure your king, and calculate forcing replies.": "Развивайте фигуры, защитите короля и считайте форсированные ответы.",
+    "Study tactics: compare checks, captures, and threats before quiet moves.": "Тактика: сравнивайте шахи, взятия и угрозы до тихих ходов.",
+    "Study calculation: examine the opponent’s forcing replies before committing.": "Расчёт: проверяйте форсированные ответы соперника до решения.",
+    "Study safety: check king exposure and loose pieces before opening the position.": "Безопасность: проверяйте открытость короля и незащищённые фигуры до вскрытия позиции.",
+    "Study initiative: develop with tempo and coordinate active pieces.": "Инициатива: развивайтесь с темпом и согласуйте активные фигуры.",
+    "Study conversion: improve pieces, simplify favorable positions, and activate the endgame king.": "Реализация: улучшайте фигуры, упрощайте выгодные позиции и активизируйте короля в эндшпиле.",
+    "Study openings: claim the centre, develop with purpose, and castle early.": "Дебют: занимайте центр, развивайтесь с целью и рано рокируйтесь.",
+    // Theme names and option labels
+    "Coral": "Коралл", "Deep Ocean": "Глубокий океан", "Midnight": "Полночь", "Emerald": "Изумруд",
+    "Violet": "Фиалка", "Ember": "Уголёк", "Mono": "Моно", "Aurora": "Аврора", "Frost": "Иней", "Paper": "Бумага",
+    "Classic": "Классика", "Thin": "Тонкая", "Bold": "Жирная", "Dashed": "Пунктир", "Neon": "Неон",
+    "Gambits": "Гамбиты", "All openings": "Все дебюты",
+    // Statuses and dynamic phrases
+    "Waiting": "Ожидание", "Waiting for board to settle": "Ожидание стабилизации доски",
+    "Waiting for stable board": "Ожидание стабильной доски", "Choose promotion piece": "Выберите фигуру превращения",
+    "No supported board found": "Поддерживаемая доска не найдена",
+    "Pawn reached the last rank · promotion choice pending": "Пешка достигла последней горизонтали · ожидание превращения",
+    "Position uncertain — supply full FEN": "Позиция неоднозначна — укажите полный FEN",
+    "Starting compatibility engine…": "Запуск движка совместимости…", "No legal engine line": "Нет легальной линии движка",
+    "Paused while tab is hidden": "Пауза: вкладка скрыта", "Resynchronizing": "Ресинхронизация",
+    "Automatic analysis off": "Авто-анализ выключен", "Stream Safe active": "Безопасный стрим включён",
+    "Stream Safe is on": "Безопасный стрим включён",
+    // Coaching
+    "Choose a legal recommendation to see move instructions.": "Выберите рекомендованный ход, чтобы увидеть подсказку.",
+    "No scored engine continuation is attached to this move.": "Для этого хода нет оценённого продолжения движка.",
+    // Game history
+    "Open original game ↗": "Открыть оригинальную партию ↗",
+    "Evaluation graph": "График оценки",
+    "moves": "ходов", "acc": "точн.", "blunders": "зевков", "mistakes": "ошибок",
+    "Clear all locally saved PocketFish games?": "Удалить все локально сохранённые партии PocketFish?",
+    "No move list stored for this game.": "Для этой партии список ходов не сохранён.",
+    // Settings, labels and accessibility
+    "Profile": "Профиль", "Profile name": "Название профиля", "Save": "Сохранить",
+    "Settings profile": "Профиль настроек", "Delete selected profile": "Удалить выбранный профиль",
+    "Save current settings as a profile": "Сохранить текущие настройки как профиль",
+    "Playing mode": "Режим игры", "Study focus": "Фокус обучения", "Search depth": "Глубина поиска",
+    "Preferred opening": "Предпочитаемый дебют", "White openings": "Дебюты белых", "Black openings": "Дебюты чёрных",
+    "Collapse / expand White openings": "Свернуть / развернуть дебюты белых",
+    "Collapse / expand Black openings": "Свернуть / развернуть дебюты чёрных",
+    "Number of arrows": "Количество стрелок", "Panel sections": "Разделы панели",
+    "Mistake rate for selected mode": "Процент ошибок для выбранного режима",
+    "Custom accent color": "Свой акцентный цвет", "Use theme accent": "Использовать акцент темы",
+    "Show up to two alternative engine moves as extra arrows": "Показывать до двух альтернативных ходов движка дополнительными стрелками",
+    "Maximum number of arrows: main move plus alternatives": "Максимум стрелок: основной ход плюс альтернативы",
+    "Auto picks drag speed from the time control and speeds up under time pressure": "Авто выбирает скорость перетаскивания по контролю времени и ускоряет при нехватке времени",
+    "Drag speed mode": "Режим скорости перетаскивания", "Manual drag speed": "Ручная скорость перетаскивания",
+    "Automatically collapse the column for the colour you are not playing": "Автоматически сворачивать колонку цвета, за который вы не играете",
+    "Invalid FEN or impossible check state.": "Неверный FEN или невозможная позиция шаха.",
+    "FEN pieces do not match the visible board.": "Фигуры FEN не совпадают с видимой доской."
+  });
+  var RU_PIECES = { pawn: "пешка", knight: "конь", bishop: "слон", rook: "ладья", queen: "ферзь", king: "король" };
+  var RU_PIECE_INSTR = { pawn: "пешкой", knight: "конём", bishop: "слоном", rook: "ладьёй", queen: "ферзём", king: "королём" };
+  var RU_PIECE_ACC = { pawn: "пешку", knight: "коня", bishop: "слона", rook: "ладью", queen: "ферзя", king: "короля" };
+  I18N_RU_SUBS.push(
+    // Coach actions: move, castle, promotion, en passant, material, sacrifice note
+    [/^Move the (pawn|knight|bishop|rook|queen|king) from ([a-h][1-8]) to ([a-h][1-8])(?:, capturing the (pawn|knight|bishop|rook|queen|king))?\.$/, function (m, piece, from, to, cap) {
+      return "Сходите " + RU_PIECE_INSTR[piece] + " с " + from + " на " + to + (cap ? ", взяв " + RU_PIECE_ACC[cap] : "") + ".";
+    }],
+    [/^Castle (queenside|kingside): king ([a-h][1-8]) → ([a-h][1-8]); rook ([a-h][1-8]) → ([a-h][1-8])\.$/, function (m, side, kf, kt, rf, rt) {
+      return "Рокировка " + (side === "queenside" ? "в длинную сторону" : "в короткую сторону") + ": король " + kf + " → " + kt + "; ладья " + rf + " → " + rt + ".";
+    }],
+    [/^Promote to (pawn|knight|bishop|rook|queen)\. After ([a-h][1-8]) → ([a-h][1-8]), choose (pawn|knight|bishop|rook|queen) in the promotion picker\.$/, function (m, p1, from, to, p2) {
+      return "Превращение: " + RU_PIECE_ACC[p1] + ". После " + from + " → " + to + " выберите " + RU_PIECE_ACC[p2] + " в меню превращения.";
+    }],
+    [/^En passant: move the pawn ([a-h][1-8]) → ([a-h][1-8]); the pawn on ([a-h][1-8]) is captured\.$/, "Взятие на проходе: пешка $1 → $2; пешка на $3 взята."],
+    [/^Material balance for (White|Black): ([+-]?\d+(?:\.\d+)?) pawns$/, function (m, side, val) { return "Материал за " + (side === "White" ? "белых" : "чёрных") + ": " + val; }],
+    [/^!! Sound sacrifice candidate: (\S+) invests a ([a-z]+)\. Near-best at depth (\d+)\.$/, function (m, san, piece, depth) {
+      return "!! Кандидат на жертву: " + san + " отдаёт фигуру (" + (RU_PIECES[piece] || piece) + "). Почти лучший ход на глубине " + depth + ".";
+    }],
+    // Recommendation style notes
+    [/^Opening book · /, "Дебютная книга · "],
+    [/^Human-like choice · depth (\d+)/, "Человечный выбор · глубина $1"],
+    [/^Sound sacrifice · /, "Корректная жертва · "],
+    [/^Learned gambit preferences · position not in the recorded repertoire$/, "Изученные гамбитные предпочтения · позиция вне записанного репертуара"],
+    [/^Practical play · forcing and active · /, "Практичная игра · форсированно и активно · "],
+    [/^Focus · (Balanced|Tactics|Calculation|King Safety|Initiative|Endgame|Openings) · /, function (m, label) { return "Фокус · " + (I18N_RU[label] || label) + " · "; }],
+    [/^Mode mistake · (\d+)% error rate · line (\d+)$/, "Ошибка режима · $1% ошибок · линия $2"],
+    [/^Mode mistake · (\d+)% error rate$/, "Ошибка режима · $1% ошибок"],
+    // Coaching plans (dynamic sentences with SAN / squares)
+    [/^Your king is in check: address the check before pursuing another plan\.$/, "Ваш король под шахом: сначала отразите шах, потом стройте другой план."],
+    [/^Calculate threats to the (.+); these pieces are attacked and not directly defended\.$/, "Посчитайте угрозы для: $1; эти фигуры атакованы и не защищены напрямую."],
+    [/^Tactics: start with forcing checks such as (.+)\.$/, "Тактика: начните с форсирующих шахов, например $1."],
+    [/^Tactics: compare captures such as (.+)\.$/, "Тактика: сравните взятия, например $1."],
+    [/^Tactics: no immediate checks or captures are available, so improve the worst-placed piece while watching for tactics\.$/, "Тактика: немедленных шахов и взятий нет, поэтому улучшите худшую фигуру, следя за тактикой."],
+    [/^The recommended (\S+) is a forcing move: calculate the opponent's best reply before playing it\.$/, "Рекомендованный $1 — форсирующий ход: посчитайте лучший ответ соперника до игры."],
+    [/^Calculation: after (\S+), the engine expects (\S+); check the opponent's forcing replies before committing\.$/, "Расчёт: после $1 движок ожидает $2; проверьте форсированные ответы соперника до решения."],
+    [/^Calculation: list the opponent's checks, captures and threats before committing to a plan\.$/, "Расчёт: перечислите шахи, взятия и угрозы соперника перед выбором плана."],
+    [/^Continuation to verify: (.+)\.$/, "Продолжение для проверки: $1."],
+    [/^Forcing candidates to calculate first: (.+)\.$/, "Форсирующие кандидаты для расчёта: $1."],
+    [/^King safety: castle kingside soon; it tucks the king away and connects the rooks\.$/, "Безопасность короля: скорее рокируйтесь в короткую сторону — король спрячется, а ладьи соединятся."],
+    [/^King safety: queenside castling is legal; compare its safety with the current engine line\.$/, "Безопасность короля: рокировка в длинную сторону легальна; сравните её надёжность с текущей линией движка."],
+    [/^King safety: clear the pieces between the king and rook so you can castle\.$/, "Безопасность короля: освободите путь между королём и ладьёй для рокировки."],
+    [/^King safety: defend the loose (.+) before opening lines near your king\.$/, "Безопасность короля: защитите незащищённые фигуры ($1), прежде чем открывать линии у короля."],
+    [/^King safety: avoid unnecessary pawn moves in front of your king and keep an escape square\.$/, "Безопасность короля: избегайте лишних ходов пешками перед королём и сохраняйте клетку для отхода."],
+    [/^Initiative: gain tempo with a check such as (\S+)\.$/, "Инициатива: выиграйте темп шахом, например $1."],
+    [/^Initiative: develop with tempo: (.+)\.$/, "Инициатива: развивайтесь с темпом: $1."],
+    [/^Initiative: fight for d4, e4, d5 and e5 to give your pieces active squares\.$/, "Инициатива: боритесь за d4, e4, d5 и e5, чтобы дать фигурам активные поля."],
+    [/^Initiative: coordinate active pieces against the enemy king and look for threats that force a reply\.$/, "Инициатива: согласуйте активные фигуры против короля соперника и ищите угрозы, требующие ответа."],
+    [/^Endgame: activate your king toward the centre and push passed pawns\.$/, "Эндшпиль: активизируйте короля к центру и двигайте проходные пешки."],
+    [/^You have extra material: simplify into a winning endgame after checking tactics\.$/, "У вас лишний материал: после проверки тактики упрощайте в выигранный эндшпиль."],
+    [/^Endgame: passed (?:pawn|pawns) on (.+): support the advance\.$/, "Эндшпиль: проходные пешки на $1: поддерживайте продвижение."],
+    [/^Endgame: improve piece activity and create a passed pawn before trading\.$/, "Эндшпиль: повышайте активность фигур и создайте проходную пешку до разменов."],
+    [/^Openings: develop the remaining home-square pieces: (.+)\.$/, "Дебюты: развивайте оставшиеся фигуры на своих полях: $1."],
+    [/^Openings: castle early to safeguard the king and connect the rooks\.$/, "Дебюты: рокируйтесь пораньше, чтобы защитить короля и соединить ладьи."],
+    [/^Openings: claim the centre with pawns and pieces on d4, e4, d5 and e5\.$/, "Дебюты: занимайте центр пешками и фигурами на d4, e4, d5 и e5."],
+    [/^Openings: finish development before starting an attack, and avoid moving the same piece twice\.$/, "Дебюты: завершите развитие до атаки и не ходите одной фигурой дважды."],
+    [/^Develop the remaining home-square pieces: (.+)\.$/, "Развивайте оставшиеся фигуры на своих полях: $1."],
+    [/^Queenside castling is legal in this position; compare its king safety with the current engine line\.$/, "Рокировка в длинную сторону легальна; сравните её безопасность короля с текущей линией движка."],
+    [/^Kingside castling is legal in this position; consider completing king safety\.$/, "Рокировка в короткую сторону легальна; подумайте о завершении безопасности короля."],
+    [/^Increase piece and pawn influence over d4, e4, d5 and e5\.$/, "Усильте влияние фигур и пешек на d4, e4, d5 и e5."],
+    [/^You have extra material: look for safe simplifications after checking tactics\.$/, "У вас лишний материал: после проверки тактики ищите безопасные упрощения."],
+    [/^Look for king activity and passed-pawn plans, while respecting checks and pawn promotion races\.$/, "Ищите активность короля и игру с проходными пешками, учитывая шахи и гонку превращений."],
+    [/^Improve your least active piece and check the opponent’s forcing replies\.$/, "Улучшите самую пассивную фигуру и проверьте форсированные ответы соперника."],
+    // Piece names in square lists ("knight on f3 and bishop on c4")
+    [/\b(pawn|knight|bishop|rook|queen|king)(?= on [a-h][1-8])/g, function (m, piece) { return RU_PIECES[piece] || piece; }],
+    // Board status composites
+    [/^Unsupported Lichess variant(?:: (.+))? · engine disabled$/, function (m, variant) { return "Неподдерживаемый вариант Lichess" + (variant ? ": " + variant : "") + " · движок отключён"; }],
+    [/^Board detected · (White|Black) at bottom · (game data|legal DOM tracking)$/, function (m, side, source) { return "Доска найдена · " + (side === "White" ? "белые" : "чёрные") + " снизу · " + (source === "game data" ? "данные партии" : "отслеживание DOM"); }],
+    [/^Unreadable or moving pieces · (\d+) parsed$/, "Нечитаемая доска или движутся фигуры · распознано $1"],
+    [/^Mate ([+-]?\d+)$/, "Мат $1"],
+    [/^Auto · L(\d+)$/, "Авто · ур. $1"],
+    // Profile hint sentences
+    [/^Active profile: (.+)\. Change settings as you like, then press Save to update it\.$/, "Активный профиль: $1. Меняйте настройки и нажимайте «Сохранить», чтобы обновить его."],
+    [/^Pick a profile to apply it, or save the current settings as a new one\.$/, "Выберите профиль, чтобы применить его, или сохраните текущие настройки как новый."],
+    [/^Save theme, accent, mode, focus, depth, opening and sound as a reusable profile\.$/, "Сохраните тему, акцент, режим, фокус, глубину, дебют и звук как переиспользуемый профиль."]
+  );
+  function tr(input) {
+    return lang === "ru" ? ruTranslate(input) : String(input == null ? "" : input);
+  }
   function ruTranslate(input) {
     var s = String(input == null ? "" : input);
     var key = s.replace(/\s+/g, " ").trim();
+    if (!key) return s;
     if (Object.prototype.hasOwnProperty.call(I18N_RU, key)) return I18N_RU[key];
     var out = s;
     for (var i = 0; i < I18N_RU_SUBS.length; i++) {
@@ -8547,29 +9237,47 @@ textarea:focus{border-color:var(--accent);outline:none}
     }
     return out;
   }
+  // Translate a text node in place. _ruSrcFull = last full English source seen on this node,
+  // _ruOut = last value produced by us (ignores self-mutations and restores English cleanly).
+  // No "already translated" poisoning: later EN -> RU switches always re-translate.
   function i18nTranslateTextNode(n) {
     var raw = n.nodeValue;
     if (!raw || !raw.trim()) return;
-    if (n._ruDone === raw) return;
+    if (n._ruOut != null && n._ruOut === raw) return;
     var lead = (raw.match(/^\s*/) || [""])[0];
     var trail = (raw.match(/\s*$/) || [""])[0];
     var core = raw.trim();
     var nv = ruTranslate(core);
-    if (nv !== core) { n._ruSrc = core; n._ruDone = lead + nv + trail; n.nodeValue = lead + nv + trail; }
-    else { n._ruDone = raw; }
+    if (nv !== core) {
+      var out = lead + nv + trail;
+      n._ruSrcFull = raw;
+      n._ruOut = out;
+      if (n.nodeValue !== out) n.nodeValue = out;
+    } else {
+      n._ruSrcFull = raw;
+      n._ruOut = null;
+    }
   }
   function i18nTranslateAttrs(el) {
     if (!el || el.nodeType !== 1 || !el.getAttribute) return;
-    ["title", "placeholder", "aria-label"].forEach((a) => {
+    ["title", "placeholder", "aria-label", "label"].forEach((a) => {
       var val = el.getAttribute(a);
-      if (!val) return;
+      if (val == null || val === "") return;
       if (!el._ruOrig) el._ruOrig = {};
-      if (!(a in el._ruOrig)) el._ruOrig[a] = val;
+      if (!el._ruTrans) el._ruTrans = {};
+      if (el._ruTrans[a] != null && el._ruTrans[a] === val) return;
       var nv = ruTranslate(val);
-      if (nv !== val) el.setAttribute(a, nv);
+      if (nv !== val) {
+        el._ruOrig[a] = val;
+        el._ruTrans[a] = nv;
+        if (el.getAttribute(a) !== nv) el.setAttribute(a, nv);
+      } else {
+        el._ruTrans[a] = null;
+      }
     });
   }
   function i18nWalk(root, fn) {
+    if (!root) return;
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     var nodes = []; var n;
     while ((n = w.nextNode())) nodes.push(n);
@@ -8577,14 +9285,24 @@ textarea:focus{border-color:var(--accent);outline:none}
   }
   function applyLanguageRu(root) {
     root = root || shadow;
+    if (!root) return;
     i18nWalk(root, i18nTranslateTextNode);
-    root.querySelectorAll("*").forEach(i18nTranslateAttrs);
+    if (root.querySelectorAll) root.querySelectorAll("*").forEach(i18nTranslateAttrs);
   }
   function restoreLanguageEn(root) {
     root = root || shadow;
-    i18nWalk(root, (tn) => { if (tn._ruSrc != null && tn.nodeValue !== tn._ruSrc) tn.nodeValue = tn._ruSrc; tn._ruDone = tn.nodeValue; });
-    root.querySelectorAll("*").forEach((el) => {
-      if (el._ruOrig) Object.keys(el._ruOrig).forEach((a) => el.setAttribute(a, el._ruOrig[a]));
+    if (!root) return;
+    i18nWalk(root, (tn) => {
+      if (tn._ruOut != null && tn.nodeValue === tn._ruOut && tn._ruSrcFull != null) tn.nodeValue = tn._ruSrcFull;
+      tn._ruOut = null;
+    });
+    if (root.querySelectorAll) root.querySelectorAll("*").forEach((el) => {
+      if (el._ruOrig && el._ruTrans) {
+        Object.keys(el._ruTrans).forEach((a) => {
+          if (el._ruTrans[a] != null && el.getAttribute(a) === el._ruTrans[a]) el.setAttribute(a, el._ruOrig[a]);
+          el._ruTrans[a] = null;
+        });
+      }
     });
   }
   function syncLangSeg() {
@@ -8599,8 +9317,14 @@ textarea:focus{border-color:var(--accent);outline:none}
     syncLangSeg();
     if (lang === "ru") applyLanguageRu(shadow);
     else restoreLanguageEn(shadow);
-    renderEngineStatus();
-    renderSession();
+    // Re-render every dynamic region synchronously in the new language so nothing waits
+    // for the debounced observer and the panel never flashes English/Russian.
+    try { renderEngineStatus(); } catch (e) {}
+    try { renderSession(); } catch (e) {}
+    try { render(); } catch (e) {}
+    try { renderProfiles(); } catch (e) {}
+    try { renderOpeningHint(); } catch (e) {}
+    try { renderHistory(); } catch (e) {}
     if (persist !== false) { try { chrome.storage.local.set({ lang }); } catch (e) {} }
   }
   var i18nTimer = null;

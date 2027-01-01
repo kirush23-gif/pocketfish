@@ -3,6 +3,28 @@
 All notable changes to **PocketFish** are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.3.0] — 2027-01-01
+
+### Added
+- **Game history and local review library** in a new **Games** tab: completed chess.com/Lichess games are saved automatically to `chrome.storage.local` (up to 100 games).
+- Each saved game includes site/game ID, URL, dates, player color, result, opening label, SAN/UCI moves, generated PGN, summary (accuracy, average CPL, mistakes, blunders, move counts) and per-move engine data.
+- Review detail view with summary tiles, evaluation graph, classified move list and a link back to the original game.
+- JSON **Export / Import** for moving the local library between browser profiles; **Clear** removes all saved games.
+- **Per-mode mistake rate**: every one of the 14 modes has its own default error percentage. A compact **Mistake rate** slider with −/+ buttons appears under the mode grid, adjusts the selected mode from **0% to 100%**, persists per mode, and intentionally selects a weaker engine line or legal non-best move when triggered.
+- EN/RU translations for the new Games tab, history actions and mistake-rate control.
+
+### Changed
+- Move finalization now updates both the live Session card and the persistent game-review record from the same engine evaluation.
+- Every observed single move is stored in the current game record; moves with engine evaluations also receive CPL, win%-based accuracy and a classification.
+- The old hidden Rookie/Casual `weakChance` path was replaced by the explicit per-mode mistake-rate layer so the slider is the single source of truth for intentional weaker moves.
+- The tab bar now uses five compact equal-width columns with shorter Russian labels; the scroll area reserves a stable scrollbar gutter.
+- Panel text updates now go through the translation-aware setter and the Continuation plan list is rebuilt only when its content changes, removing the RU flicker/layout jump caused by repeated English rewrites and re-translation.
+
+### Tests
+- New headless Game History suite: game identity, move recording, evaluation finalization, result/PGN/summary, list/detail rendering, graph and back navigation — **17/17 checks**.
+- New Mistake-rate suite: mode defaults, per-mode slider persistence, forced weaker-line selection, note, mode switching and 0% bypass — **16/16 checks**.
+- Existing v4.1 feature suite **51/51** and Lichess/Chessground suite **55/55** remain green.
+
 ## [4.2.1] — 2026-12-31
 
 ### Fixed

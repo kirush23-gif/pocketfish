@@ -1,6 +1,6 @@
 # PocketFish — Chess Vision Assistant
 
-**Version 4.2.1** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
+**Version 4.3.0** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
 
 PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the live board, runs a local Stockfish engine, draws the best move and alternative arrows directly on the board, shows move-quality badges, opening-book moves, coaching hints, and a compact 320 px panel.
 
@@ -16,9 +16,11 @@ PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the
 - **5 arrow styles** — Classic, Thin, Bold, Dashed, Neon; proportional scaling, DPR-crisp canvas, drawn on the opponent's turn too.
 - **Engine status row** — live state (`Idle` / `Starting` / `Searching` / `Ready` / `Error`), depth and `kN/s` in the hero under the eval bar; hover for backend, target depth, seldepth, nodes, time and hash. The popup shows a compact `Engine: State · dX/Y · kN/s` line too.
 - **Session statistics** — collapsible **Session** card in **Play**: win%-based accuracy, average centipawn loss, mistakes, blunders and W / D / L. It counts only your moves (bottom side of the board) that had an engine evaluation before and after; persists across reloads for the same game URL and resets automatically on a new game / start position, or manually via **Reset**.
+- **Game history & local review** — a dedicated **Games** tab automatically saves completed chess.com/Lichess games in this browser: result, opening, SAN move list, per-move accuracy/CPL/classification, an evaluation graph, summary tiles and generated PGN. Games can be opened for review and exported/imported as JSON; no account or server upload.
 - **Square highlights & move badges** — best / great / brilliant / mistake / blunder / checkmate markers.
 - **Opening book + Auto openings** — single book arrow, zero engine requests while in book; Auto picks a suggested opening for White/Black.
 - **14 play modes** with recommended rating ranges, engine strength, depth/time and play style (see table below).
+- **Per-mode mistake rate** — every mode has its own default percentage; use the compact **Mistake rate** slider with −/+ buttons under the mode grid to tune the selected mode from 0% (engine best) to 100% (intentional weaker moves). Overrides are saved per mode.
 - **Study focus** — Balanced, Tactics, Calculation, King Safety, Initiative, Endgame, Openings.
 - **Auto-Move & Human mode** — natural timing, curved mouse path, drag-speed profiles.
 - **Sound** — lightweight synthesized move / best / error cues generated with WebAudio (master **Sound** toggle and volume via profiles).
