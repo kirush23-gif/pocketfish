@@ -3,6 +3,27 @@
 All notable changes to **PocketFish** are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.4.0] — 2027-01-02
+
+### Added
+- **8 new themes, 20 total** (10 dark + 10 light):
+  - **Sakura** — light blush pink with a deep rose accent.
+  - **Lavender** — light lilac with a violet accent.
+  - **Sand** — warm light desert palette with an amber-brown accent.
+  - **Onyx** — near-black with a gold accent.
+  - **Synthwave** — dark indigo with hot pink and cyan accents.
+  - **Olive** — dark olive with a soft lime accent.
+  - **Cobalt** — royal blue with a periwinkle accent.
+  - **Dusk** — dark plum with a sunset-orange accent.
+- Every new theme has a full palette (panel, popup, UI preview), a theme card and preview pill, a popup swatch, and EN/RU names: **Сакура**, **Лаванда**, **Песок**, **Оникс**, **Синтвейв**, **Олива**, **Кобальт**, **Сумерки**.
+- Popup theme picker now uses a compact 10×2 grid so all 20 swatches stay inside the 320 px popup; the dashed prediction arrow automatically follows every new accent (and custom accent).
+
+### Changed
+- **Hero move typography rolled back to the original look**: `.move-num` again uses the compact first-version rule `font-size:52px; font-weight:800; letter-spacing:-2px; color:var(--accent); line-height:1; min-height:56px` — no padding, no extra line-height, no gradient/clip. The move sits flush left in the hero and stays in the active theme accent; tight `line-height:1` may crop descenders, as in the early versions.
+
+### Tests
+- Themes/Prediction suite expanded to check 20 theme cards, all 8 new themes (selection, persistence, accent variable, hero accent, legend dash, dashed prediction arrow), the rolled-back 52 px flush-left hero typography, preview coverage, RU names, and 20 popup swatches in two rows. Popup checks every one of the 20 theme swatches and its CSS accent.
+
 ## [4.3.1] — 2027-01-02
 
 ### Added

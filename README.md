@@ -1,6 +1,6 @@
 # PocketFish — Chess Vision Assistant
 
-**Version 4.3.1** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
+**Version 4.4.0** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
 
 PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the live board, runs a local Stockfish engine, draws the best move and alternative arrows directly on the board, shows move-quality badges, opening-book moves, coaching hints, and a compact 320 px panel.
 
@@ -25,7 +25,7 @@ PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the
 - **Auto-Move & Human mode** — natural timing, curved mouse path, drag-speed profiles.
 - **Sound** — lightweight synthesized move / best / error cues generated with WebAudio (master **Sound** toggle and volume via profiles).
 - **Stream Safe** (`Shift+S`) — instantly hides the panel, highlights and arrows.
-- **12 themes + custom accent**, **profiles** (save/apply full setups), **collapsible categories**, and **EN / RU interface language**.
+- **20 themes + custom accent** — Coral, Deep Ocean, Midnight, Emerald, Violet, Ember, Mono, Aurora, Frost, Paper, Ruby, Sage, Sakura, Lavender, Sand, Onyx, Synthwave, Olive, Cobalt and Dusk (10 dark, 10 light), plus **profiles** (save/apply full setups), **collapsible categories**, and **EN / RU interface language**. All themes work in the panel, the popup and the UI preview.
 - **Popup** with connection status, brief engine status, best move and theme picker.
 
 ---

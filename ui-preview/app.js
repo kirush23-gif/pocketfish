@@ -12,6 +12,14 @@
     { id: "paper",      name: "Paper",      bg: "#f6f2ea", accent: "#0f766e", dest: "#e11d48" },
     { id: "ruby",       name: "Ruby",       bg: "#1a0b10", accent: "#f43f5e", dest: "#fbbf24" },
     { id: "sage",       name: "Sage",       bg: "#f1f6f0", accent: "#2e7d4f", dest: "#b91c1c" },
+    { id: "sakura",     name: "Sakura",     bg: "#fdf2f6", accent: "#c2255c", dest: "#1d4ed8" },
+    { id: "lavender",   name: "Lavender",   bg: "#f5f2fc", accent: "#6d28d9", dest: "#be123c" },
+    { id: "sand",       name: "Sand",       bg: "#f8f1e3", accent: "#9a5b13", dest: "#b91c1c" },
+    { id: "onyx",       name: "Onyx",       bg: "#0c0c0e", accent: "#e2b93b", dest: "#fb7185" },
+    { id: "synthwave",  name: "Synthwave",  bg: "#120820", accent: "#ff4fa3", dest: "#22d3ee" },
+    { id: "olive",      name: "Olive",      bg: "#12150c", accent: "#b5c76a", dest: "#fb7185" },
+    { id: "cobalt",     name: "Cobalt",     bg: "#0b1230", accent: "#6d8bff", dest: "#fbbf24" },
+    { id: "dusk",       name: "Dusk",       bg: "#1a1022", accent: "#ff8c42", dest: "#38bdf8" },
   ];
   const byId = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 

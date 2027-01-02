@@ -192,12 +192,7 @@ button{font-family:inherit}
 }
 .status-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 #status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.move-num{
-  display:inline-block;max-width:100%;min-height:51px;margin:5px 0 4px;
-  font-size:50px;font-weight:800;line-height:1.02;letter-spacing:-2.2px;
-  background:linear-gradient(100deg,var(--accent),var(--accent-2));
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-}
+.move-num{font-size:52px;font-weight:800;letter-spacing:-2px;color:var(--accent);line-height:1;min-height:56px}
 .hero-meta{display:flex;align-items:center;gap:8px;min-height:20px}
 #turn{font-size:11px;line-height:1.2;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #move-score{

@@ -11,7 +11,15 @@
     { id: "frost", name: "Frost", bg: "#f3f6fa", accent: "#0284c7" },
     { id: "paper", name: "Paper", bg: "#f6f2ea", accent: "#0f766e" },
     { id: "ruby", name: "Ruby", bg: "#1a0b10", accent: "#f43f5e" },
-    { id: "sage", name: "Sage", bg: "#f1f6f0", accent: "#2e7d4f" }
+    { id: "sage", name: "Sage", bg: "#f1f6f0", accent: "#2e7d4f" },
+    { id: "sakura", name: "Sakura", bg: "#fdf2f6", accent: "#c2255c" },
+    { id: "lavender", name: "Lavender", bg: "#f5f2fc", accent: "#6d28d9" },
+    { id: "sand", name: "Sand", bg: "#f8f1e3", accent: "#9a5b13" },
+    { id: "onyx", name: "Onyx", bg: "#0c0c0e", accent: "#e2b93b" },
+    { id: "synthwave", name: "Synthwave", bg: "#120820", accent: "#ff4fa3" },
+    { id: "olive", name: "Olive", bg: "#12150c", accent: "#b5c76a" },
+    { id: "cobalt", name: "Cobalt", bg: "#0b1230", accent: "#6d8bff" },
+    { id: "dusk", name: "Dusk", bg: "#1a1022", accent: "#ff8c42" }
   ];
   var LEGACY = { default: "coral", sunset: "ember", nord: "deep-ocean", light: "frost" };
   var DEFAULT_THEME = "coral";

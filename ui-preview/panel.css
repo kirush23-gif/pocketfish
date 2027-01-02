@@ -54,13 +54,7 @@
 }
 .status-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 #status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.move-num{
-  display:inline-block;max-width:100%;min-height:0;margin:4px 0 2px;padding:4px 12px 10px 16px;
-  font-size:58px;font-weight:800;line-height:1.12;letter-spacing:-2px;white-space:nowrap;
-  background:linear-gradient(100deg,var(--accent),var(--accent-2));
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  overflow:visible;
-}
+.move-num{font-size:52px;font-weight:800;letter-spacing:-2px;color:var(--accent);line-height:1;min-height:56px}
 .hero-meta{display:flex;align-items:center;gap:8px;min-height:20px}
 #turn{font-size:11px;line-height:1.2;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #move-score{
