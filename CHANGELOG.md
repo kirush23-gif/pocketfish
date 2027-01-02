@@ -3,10 +3,19 @@
 All notable changes to **PocketFish** are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.4.1] — 2027-01-02
+
+### Changed
+- **Theme order is now grouped by tone**: all 14 dark themes come first (Coral, Deep Ocean, Midnight, Emerald, Violet, Ember, Mono, Aurora, Ruby, Onyx, Synthwave, Olive, Cobalt, Dusk), followed by all 6 light themes (Frost, Paper, Sage, Sakura, Lavender, Sand) — no more dark → light → dark jumps. Applied consistently to the panel Style tab, the extension popup, the UI preview and the popup swatches.
+- **Theme type filter chips**: compact **All / Dark / Light** pills in the panel Style tab (Все / Тёмные / Светлые in RU), the extension popup and the UI preview. Filtering only hides themes of the other tone; the selected theme, accent and prediction arrow stay unchanged.
+
+### Tests
+- Themes/Prediction suite now verifies dark-first ordering, the All/Dark/Light filter in panel and popup (14 dark / 6 light), RU filter labels, and preview filter markup.
+
 ## [4.4.0] — 2027-01-02
 
 ### Added
-- **8 new themes, 20 total** (10 dark + 10 light):
+- **8 new themes, 20 total** (14 dark + 6 light):
   - **Sakura** — light blush pink with a deep rose accent.
   - **Lavender** — light lilac with a violet accent.
   - **Sand** — warm light desert palette with an amber-brown accent.

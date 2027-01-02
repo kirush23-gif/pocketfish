@@ -8,18 +8,18 @@
     { id: "ember", name: "Ember", bg: "#17120d", accent: "#fbbf24" },
     { id: "mono", name: "Mono", bg: "#121416", accent: "#e2e8f0" },
     { id: "aurora", name: "Aurora", bg: "#0b1024", accent: "#5eead4" },
-    { id: "frost", name: "Frost", bg: "#f3f6fa", accent: "#0284c7" },
-    { id: "paper", name: "Paper", bg: "#f6f2ea", accent: "#0f766e" },
     { id: "ruby", name: "Ruby", bg: "#1a0b10", accent: "#f43f5e" },
-    { id: "sage", name: "Sage", bg: "#f1f6f0", accent: "#2e7d4f" },
-    { id: "sakura", name: "Sakura", bg: "#fdf2f6", accent: "#c2255c" },
-    { id: "lavender", name: "Lavender", bg: "#f5f2fc", accent: "#6d28d9" },
-    { id: "sand", name: "Sand", bg: "#f8f1e3", accent: "#9a5b13" },
     { id: "onyx", name: "Onyx", bg: "#0c0c0e", accent: "#e2b93b" },
     { id: "synthwave", name: "Synthwave", bg: "#120820", accent: "#ff4fa3" },
     { id: "olive", name: "Olive", bg: "#12150c", accent: "#b5c76a" },
     { id: "cobalt", name: "Cobalt", bg: "#0b1230", accent: "#6d8bff" },
-    { id: "dusk", name: "Dusk", bg: "#1a1022", accent: "#ff8c42" }
+    { id: "dusk", name: "Dusk", bg: "#1a1022", accent: "#ff8c42" },
+    { id: "frost", name: "Frost", bg: "#f3f6fa", accent: "#0284c7" },
+    { id: "paper", name: "Paper", bg: "#f6f2ea", accent: "#0f766e" },
+    { id: "sage", name: "Sage", bg: "#f1f6f0", accent: "#2e7d4f" },
+    { id: "sakura", name: "Sakura", bg: "#fdf2f6", accent: "#c2255c" },
+    { id: "lavender", name: "Lavender", bg: "#f5f2fc", accent: "#6d28d9" },
+    { id: "sand", name: "Sand", bg: "#f8f1e3", accent: "#9a5b13" }
   ];
   var LEGACY = { default: "coral", sunset: "ember", nord: "deep-ocean", light: "frost" };
   var DEFAULT_THEME = "coral";
@@ -29,6 +29,12 @@
   }
   function themeMeta(id) {
     return THEMES.find((t) => t.id === id) || THEMES[0];
+  }
+  function themeTone(t) {
+    const hex = String(t && t.bg || "").replace("#", "");
+    if (hex.length !== 6) return "dark";
+    const r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+    return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? "light" : "dark";
   }
   function normalizeAccent(value) {
     return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : "";
@@ -43,6 +49,8 @@
   document.title = `PocketFish v${version}`;
 
   var swatches = document.getElementById("swatches");
+  var themeFilterEl = document.getElementById("themeFilter");
+  var currentFilter = "all";
   var themeName = document.getElementById("themeName");
   var statusEl = document.getElementById("status");
   var detailEl = document.getElementById("detail");
@@ -57,6 +65,28 @@
   swatches.innerHTML = THEMES.map((t) =>
     `<button class="pop-swatch" type="button" data-theme-pick="${t.id}" title="${t.name}" aria-label="${t.name}" style="background:${t.bg};--sw-accent:${t.accent}"></button>`
   ).join("");
+
+  function applyThemeFilter() {
+    swatches.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+      const meta = THEMES.find((t) => t.id === btn.dataset.themePick);
+      const tone = meta ? themeTone(meta) : "dark";
+      btn.hidden = currentFilter !== "all" && tone !== currentFilter;
+    });
+    if (themeFilterEl) themeFilterEl.querySelectorAll("[data-theme-filter]").forEach((btn) => {
+      const on = btn.dataset.themeFilter === currentFilter;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  if (themeFilterEl) themeFilterEl.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest("[data-theme-filter]") : null;
+    if (!btn) return;
+    const next = btn.dataset.themeFilter;
+    if (!["all", "dark", "light"].includes(next)) return;
+    currentFilter = next;
+    applyThemeFilter();
+  });
+  applyThemeFilter();
 
   function applyTheme(value, persist) {
     const id = themeId(value);
@@ -158,7 +188,10 @@
     "Not connected to this page": "Нет подключения к этой странице",
     "On chess.com or Lichess, refresh the game/analysis tab after updating the extension. This popup does not navigate you anywhere.": "На chess.com или Lichess обновите вкладку игры/анализа после обновления расширения. Это popup никуда не перенаправляет.",
     "White to move": "Белые ходят",
-    "Black to move": "Чёрные ходят"
+    "Black to move": "Чёрные ходят",
+    "All": "Все",
+    "Dark": "Тёмные",
+    "Light": "Светлые"
   };
   var POP_SUBS = [
     [/(^|\n)Panel:/, "$1Панель:"],

@@ -4422,7 +4422,7 @@
     const mapped = FOCUS_ALIASES[value2] || value2;
     return Object.hasOwn(STUDY_FOCI, mapped) ? mapped : "balanced";
   }
-  var THEMES = ["coral", "deep-ocean", "midnight", "emerald", "violet", "ember", "mono", "aurora", "frost", "paper", "ruby", "sage", "sakura", "lavender", "sand", "onyx", "synthwave", "olive", "cobalt", "dusk"];
+  var THEMES = ["coral", "deep-ocean", "midnight", "emerald", "violet", "ember", "mono", "aurora", "ruby", "onyx", "synthwave", "olive", "cobalt", "dusk", "frost", "paper", "sage", "sakura", "lavender", "sand"];
   var THEME_META = [
     { id: "coral", name: "Coral", bg: "#10161c", accent: "#ff7a59", dest: "#fbbf24" },
     { id: "deep-ocean", name: "Deep Ocean", bg: "#0b1620", accent: "#2dd4bf", dest: "#fb7185" },
@@ -4432,19 +4432,25 @@
     { id: "ember", name: "Ember", bg: "#17120d", accent: "#fbbf24", dest: "#fb7185" },
     { id: "mono", name: "Mono", bg: "#121416", accent: "#e2e8f0", dest: "#fb7185" },
     { id: "aurora", name: "Aurora", bg: "#0b1024", accent: "#5eead4", dest: "#fb7185" },
-    { id: "frost", name: "Frost", bg: "#f3f6fa", accent: "#0284c7", dest: "#e11d48" },
-    { id: "paper", name: "Paper", bg: "#f6f2ea", accent: "#0f766e", dest: "#e11d48" },
     { id: "ruby", name: "Ruby", bg: "#1a0b10", accent: "#f43f5e", dest: "#fbbf24" },
-    { id: "sage", name: "Sage", bg: "#f1f6f0", accent: "#2e7d4f", dest: "#b91c1c" },
-    { id: "sakura", name: "Sakura", bg: "#fdf2f6", accent: "#c2255c", dest: "#1d4ed8" },
-    { id: "lavender", name: "Lavender", bg: "#f5f2fc", accent: "#6d28d9", dest: "#be123c" },
-    { id: "sand", name: "Sand", bg: "#f8f1e3", accent: "#9a5b13", dest: "#b91c1c" },
     { id: "onyx", name: "Onyx", bg: "#0c0c0e", accent: "#e2b93b", dest: "#fb7185" },
     { id: "synthwave", name: "Synthwave", bg: "#120820", accent: "#ff4fa3", dest: "#22d3ee" },
     { id: "olive", name: "Olive", bg: "#12150c", accent: "#b5c76a", dest: "#fb7185" },
     { id: "cobalt", name: "Cobalt", bg: "#0b1230", accent: "#6d8bff", dest: "#fbbf24" },
-    { id: "dusk", name: "Dusk", bg: "#1a1022", accent: "#ff8c42", dest: "#38bdf8" }
+    { id: "dusk", name: "Dusk", bg: "#1a1022", accent: "#ff8c42", dest: "#38bdf8" },
+    { id: "frost", name: "Frost", bg: "#f3f6fa", accent: "#0284c7", dest: "#e11d48" },
+    { id: "paper", name: "Paper", bg: "#f6f2ea", accent: "#0f766e", dest: "#e11d48" },
+    { id: "sage", name: "Sage", bg: "#f1f6f0", accent: "#2e7d4f", dest: "#b91c1c" },
+    { id: "sakura", name: "Sakura", bg: "#fdf2f6", accent: "#c2255c", dest: "#1d4ed8" },
+    { id: "lavender", name: "Lavender", bg: "#f5f2fc", accent: "#6d28d9", dest: "#be123c" },
+    { id: "sand", name: "Sand", bg: "#f8f1e3", accent: "#9a5b13", dest: "#b91c1c" }
   ];
+  function themeTone(meta) {
+    const hex = String(meta && meta.bg || "").replace("#", "");
+    if (hex.length !== 6) return "dark";
+    const r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+    return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? "light" : "dark";
+  }
   var THEME_LEGACY = { default: "coral", sunset: "ember", nord: "deep-ocean", light: "frost" };
   function themeId(value2) {
     if (THEMES.includes(value2)) return value2;
@@ -5753,6 +5759,14 @@ kbd{
 .fc-desc{font-size:9.5px;line-height:1.3;color:var(--muted)}
 
 /* STYLE TAB */
+.theme-filter{display:flex;gap:5px;margin:0 0 7px}
+.theme-filter-btn{
+  flex:1;height:24px;padding:0 6px;border:1px solid var(--border);border-radius:8px;cursor:pointer;
+  background:var(--surface);color:var(--muted);font:650 10px/1 Inter,"Segoe UI",sans-serif;
+  transition:border-color .12s,background .12s,color .12s;
+}
+.theme-filter-btn:hover{border-color:var(--muted-2);color:var(--text-strong)}
+.theme-filter-btn.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .theme-card{
   display:flex;flex-direction:column;gap:6px;padding:6px;text-align:left;cursor:pointer;
@@ -6164,6 +6178,11 @@ textarea:focus{border-color:var(--accent);outline:none}
 
     <div class="tab-panel" role="tabpanel" id="panel-style" aria-labelledby="tab-style" data-panel="style" hidden>
       <div class="group-label">Theme <span class="gl-right" id="theme-name">Coral</span></div>
+      <div class="theme-filter" role="group" aria-label="Theme type">
+        <button class="theme-filter-btn active" type="button" data-theme-filter="all" aria-pressed="true">All</button>
+        <button class="theme-filter-btn" type="button" data-theme-filter="dark" aria-pressed="false">Dark</button>
+        <button class="theme-filter-btn" type="button" data-theme-filter="light" aria-pressed="false">Light</button>
+      </div>
       <div class="theme-grid" id="theme-grid"></div>
 
       <div class="group-label">Accent</div>
@@ -6249,11 +6268,26 @@ textarea:focus{border-color:var(--accent);outline:none}
     }
   }
   applyOverlayTheme();
+  var themeFilter = "all";
+  function applyThemeFilter() {
+    if (!shadow) return;
+    shadow.querySelectorAll("[data-set-theme]").forEach((btn) => {
+      const meta = THEME_META.find((t) => t.id === btn.dataset.setTheme);
+      const tone = meta ? themeTone(meta) : "dark";
+      btn.hidden = themeFilter !== "all" && tone !== themeFilter;
+    });
+    shadow.querySelectorAll("[data-theme-filter]").forEach((btn) => {
+      const on = btn.dataset.themeFilter === themeFilter;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
   function renderThemeGrid() {
     const grid = el("theme-grid");
     if (!grid) return;
     const check = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2 4.1 7.3 8 3"/></svg>';
     grid.innerHTML = THEME_META.map((t) => `<button class="theme-card" type="button" data-set-theme="${t.id}" aria-pressed="false" title="${t.name}"><span class="tc-swatch" style="background:${t.bg}"><i style="background:${t.accent}"></i><b style="background:${t.dest}"></b></span><span class="tc-name">${t.name}<span class="tc-check">${check}</span></span></button>`).join("");
+    applyThemeFilter();
     syncThemePicker();
   }
   function syncThemePicker() {
@@ -8550,6 +8584,14 @@ textarea:focus{border-color:var(--accent);outline:none}
     const card = e.target && e.target.closest ? e.target.closest("[data-set-theme]") : null;
     if (card) setTheme(card.dataset.setTheme);
   });
+  shadow.querySelectorAll("[data-theme-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.themeFilter;
+      if (!["all", "dark", "light"].includes(next) || next === themeFilter) return;
+      themeFilter = next;
+      applyThemeFilter();
+    });
+  });
   var TABS = ["play", "games", "board", "style", "about"];
   function showTab(name) {
     const next = TABS.includes(name) ? name : "play";
@@ -9268,6 +9310,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     "Sakura": "Сакура", "Lavender": "Лаванда", "Sand": "Песок", "Onyx": "Оникс",
     "Synthwave": "Синтвейв", "Olive": "Олива", "Cobalt": "Кобальт", "Dusk": "Сумерки",
     "Classic": "Классика", "Thin": "Тонкая", "Bold": "Жирная", "Dashed": "Пунктир", "Neon": "Неон",
+    "All": "Все", "Dark": "Тёмные", "Light": "Светлые", "Theme type": "Тип темы",
     "Gambits": "Гамбиты", "All openings": "Все дебюты",
     // Statuses and dynamic phrases
     "Waiting": "Ожидание", "Waiting for board to settle": "Ожидание стабилизации доски",

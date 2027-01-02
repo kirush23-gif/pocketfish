@@ -35,6 +35,14 @@
 
 .pop-themes{margin:2px 0 11px}
 .pop-themes .pop-label{margin-bottom:7px}
+.pop-filter{display:flex;gap:4px;margin-bottom:7px}
+.pop-filter-btn{
+  flex:1;height:20px;padding:0 4px;border:1px solid var(--border);border-radius:6px;cursor:pointer;
+  background:var(--surface);color:var(--muted-2);font:650 9px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.3px;
+  text-transform:uppercase;transition:border-color .12s,background .12s,color .12s;
+}
+.pop-filter-btn:hover{border-color:var(--muted-2);color:var(--text)}
+.pop-filter-btn.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .pop-swatches{display:grid;grid-template-columns:repeat(10,20px);justify-content:space-between;row-gap:6px}
 .pop-swatch{
   position:relative;width:20px;height:20px;padding:0;border:0;border-radius:50%;cursor:pointer;flex:0 0 auto;

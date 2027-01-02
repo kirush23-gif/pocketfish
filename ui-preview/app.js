@@ -8,20 +8,26 @@
     { id: "ember",      name: "Ember",      bg: "#17120d", accent: "#fbbf24", dest: "#fb7185" },
     { id: "mono",       name: "Mono",       bg: "#121416", accent: "#e2e8f0", dest: "#fb7185" },
     { id: "aurora",     name: "Aurora",     bg: "#0b1024", accent: "#5eead4", dest: "#fb7185" },
-    { id: "frost",      name: "Frost",      bg: "#f3f6fa", accent: "#0284c7", dest: "#e11d48" },
-    { id: "paper",      name: "Paper",      bg: "#f6f2ea", accent: "#0f766e", dest: "#e11d48" },
     { id: "ruby",       name: "Ruby",       bg: "#1a0b10", accent: "#f43f5e", dest: "#fbbf24" },
-    { id: "sage",       name: "Sage",       bg: "#f1f6f0", accent: "#2e7d4f", dest: "#b91c1c" },
-    { id: "sakura",     name: "Sakura",     bg: "#fdf2f6", accent: "#c2255c", dest: "#1d4ed8" },
-    { id: "lavender",   name: "Lavender",   bg: "#f5f2fc", accent: "#6d28d9", dest: "#be123c" },
-    { id: "sand",       name: "Sand",       bg: "#f8f1e3", accent: "#9a5b13", dest: "#b91c1c" },
     { id: "onyx",       name: "Onyx",       bg: "#0c0c0e", accent: "#e2b93b", dest: "#fb7185" },
     { id: "synthwave",  name: "Synthwave",  bg: "#120820", accent: "#ff4fa3", dest: "#22d3ee" },
     { id: "olive",      name: "Olive",      bg: "#12150c", accent: "#b5c76a", dest: "#fb7185" },
     { id: "cobalt",     name: "Cobalt",     bg: "#0b1230", accent: "#6d8bff", dest: "#fbbf24" },
     { id: "dusk",       name: "Dusk",       bg: "#1a1022", accent: "#ff8c42", dest: "#38bdf8" },
+    { id: "frost",      name: "Frost",      bg: "#f3f6fa", accent: "#0284c7", dest: "#e11d48" },
+    { id: "paper",      name: "Paper",      bg: "#f6f2ea", accent: "#0f766e", dest: "#e11d48" },
+    { id: "sage",       name: "Sage",       bg: "#f1f6f0", accent: "#2e7d4f", dest: "#b91c1c" },
+    { id: "sakura",     name: "Sakura",     bg: "#fdf2f6", accent: "#c2255c", dest: "#1d4ed8" },
+    { id: "lavender",   name: "Lavender",   bg: "#f5f2fc", accent: "#6d28d9", dest: "#be123c" },
+    { id: "sand",       name: "Sand",       bg: "#f8f1e3", accent: "#9a5b13", dest: "#b91c1c" },
   ];
   const byId = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
+  function themeTone(t) {
+    const hex = String(t && t.bg || "").replace("#", "");
+    if (hex.length !== 6) return "dark";
+    const r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+    return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? "light" : "dark";
+  }
 
   const panel = document.getElementById("panel");
   const popup = document.getElementById("popup");
@@ -51,6 +57,25 @@
   popSwatches.innerHTML = THEMES.map((t) =>
     `<button class="pop-swatch" type="button" data-theme-pick="${t.id}" title="${t.name}" aria-label="${t.name}" style="background:${t.bg};--sw-accent:${t.accent}"></button>`
   ).join("");
+
+  // Theme tone filter (All / Dark / Light) shared by the Style tab and popup preview.
+  const themeFilters = [...document.querySelectorAll("[data-theme-filter]")];
+  let currentFilter = "all";
+  function applyThemeFilter(next) {
+    if (next) currentFilter = next;
+    [themeGrid, popSwatches].forEach((root) => {
+      root.querySelectorAll("[data-theme-pick]").forEach((b) => {
+        const t = byId(b.dataset.themePick);
+        b.hidden = currentFilter !== "all" && themeTone(t) !== currentFilter;
+      });
+    });
+    themeFilters.forEach((b) => {
+      const on = b.dataset.themeFilter === currentFilter;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  applyThemeFilter();
 
   const DEFAULT_THEME = "coral";
   let currentTheme = DEFAULT_THEME;
@@ -149,6 +174,8 @@
     if (modeCard) { applyMode(modeCard.dataset.mode); return; }
     const focusCard = e.target.closest("[data-focus]");
     if (focusCard) { applyFocus(focusCard.dataset.focus); return; }
+    const filterBtn = e.target.closest("[data-theme-filter]");
+    if (filterBtn) { applyThemeFilter(filterBtn.dataset.themeFilter); return; }
     const pick = e.target.closest("[data-theme-pick]");
     if (pick) { applyTheme(pick.dataset.themePick); return; }
     const tab = e.target.closest("[data-tab-btn]");

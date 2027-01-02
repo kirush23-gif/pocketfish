@@ -328,6 +328,14 @@ body{width:320px;padding:15px 16px 13px;overflow:hidden;background:var(--bg);col
 
 .pop-themes{margin:2px 0 11px}
 .pop-themes .pop-label{margin-bottom:7px}
+.pop-filter{display:flex;gap:4px;margin-bottom:7px}
+.pop-filter-btn{
+  flex:1;height:20px;padding:0 4px;border:1px solid var(--border);border-radius:6px;cursor:pointer;
+  background:var(--surface);color:var(--muted-2);font:650 9px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.3px;
+  text-transform:uppercase;transition:border-color .12s,background .12s,color .12s;
+}
+.pop-filter-btn:hover{border-color:var(--muted-2);color:var(--text)}
+.pop-filter-btn.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .pop-swatches{display:grid;grid-template-columns:repeat(10,20px);justify-content:space-between;row-gap:6px}
 .pop-swatch{
   position:relative;width:20px;height:20px;padding:0;border:0;border-radius:50%;cursor:pointer;flex:0 0 auto;
@@ -453,7 +461,7 @@ body{width:320px;padding:15px 16px 13px;overflow:hidden;background:var(--bg);col
 </svg></span>
   <div>
     <div class="pop-title">PocketFish</div>
-    <div class="pop-ver">v4.4.0</div>
+    <div class="pop-ver">v4.4.1</div>
   </div>
   <span class="pop-live"></span>
 </div>
@@ -474,10 +482,15 @@ body{width:320px;padding:15px 16px 13px;overflow:hidden;background:var(--bg);col
 
 <div class="pop-themes">
   <div class="pop-label">Theme <span id="themeName">Coral</span></div>
+  <div class="pop-filter" id="themeFilter" role="group" aria-label="Theme type">
+    <button class="pop-filter-btn active" type="button" data-theme-filter="all" aria-pressed="true">All</button>
+    <button class="pop-filter-btn" type="button" data-theme-filter="dark" aria-pressed="false">Dark</button>
+    <button class="pop-filter-btn" type="button" data-theme-filter="light" aria-pressed="false">Light</button>
+  </div>
   <div class="pop-swatches" id="swatches" role="group" aria-label="Color theme"></div>
 </div>
 
 <button class="pop-btn" id="restore" type="button" hidden>Show panel on this page</button>
-<div class="pop-foot"><span id="version">PocketFish v4.4.0</span><br>Names by Kirushash97 &middot; Built by Kirushash97</div>
+<div class="pop-foot"><span id="version">PocketFish v4.4.1</span><br>Names by Kirushash97 &middot; Built by Kirushash97</div>
 <script src="popup.js"></script>
 </body></html>
