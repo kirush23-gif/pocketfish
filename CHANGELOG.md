@@ -3,6 +3,28 @@
 All notable changes to **PocketFish** are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.5.0] — 2027-01-02
+
+### Added
+- **Automatic post-game deep review (autoразбор партии)**: when a game ends (checkmate, draw or resignation detected), PocketFish now opens the Games tab and runs a full sequential engine pass over **every ply** — no manual click needed. A live progress bar (`x/y moves`) is shown while the review runs and the result is saved into the local game record.
+- **Complete move-quality report** for every game: counts of **Brilliant moves**, **Great moves**, **Best**, **Excellent/Good**, **Book**, **Inaccuracies**, **Mistakes**, **Blunders** and **Checkmates**, with a coloured badge + tooltip on every move in the move list.
+- **Accuracy for both sides**: the review header shows your accuracy and the opponent's accuracy, plus average CPL for both sides; your moves keep the classic accuracy/CPL stats.
+- **Move-derived opening detection**: the opening is now identified from the actual played moves against the built-in opening tree (deepest matching line) and shown as **Name (ECO)** in the card and detail header (e.g. *Italian Game (C50)*), including the number of book plies. Legacy records are upgraded automatically when re-analysed.
+- **Re-analyze button** in every saved game detail: re-runs the deep engine pass on demand (also repairs/upgrades older records).
+- Dedicated fixed-strength `review` engine mode (depth 12, ~0.65 s per position) so the post-game pass is fast and never touches live-analysis state, arrows or the current position.
+- New RU translations for every review label, chip, tooltip, progress state and action.
+
+### Changed
+- Games cards now show an **ECO chip**, a **Brilliant** count and a compact `done/total` progress pill while a review is running.
+- Game detail layout: accuracy hero (you vs opponent), a 10-chip move-quality breakdown, expanded six-cell stats grid, evaluation graph, badged move list and a actions row (Re-analyze + Open original).
+- Review move records now store the full before/after FEN, making re-analysis robust for custom/from-position games.
+- Opening detection is SAN-sequence and UCI aware (castling/disambiguation safe) instead of prefix string matching.
+
+### Tests
+- New **v4.6 auto-review suite** (27 checks): scripted 6-ply Italian game verifying automatic review completion, 12-position sequential analysis, Italian/C50 detection, brilliant/book/blunder/inaccuracy counts, both-side accuracy/CPL, per-move badge order/tooltips, progress/done banners and list-card ECO/count rendering.
+- History v4.3 suite expanded to 28 checks covering auto-open, stored FENs, review completion and the new detail sections.
+- RU suite updated (54 + 51 checks) for the new accuracy hero, 10 quality chips, expanded stats labels and RU/EN/RU snapshot stability.
+
 ## [4.4.1] — 2027-01-02
 
 ### Changed

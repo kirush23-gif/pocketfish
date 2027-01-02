@@ -5848,6 +5848,7 @@ textarea:focus{border-color:var(--accent);outline:none}
 .hist-date{font:650 10.5px/1.2 Inter,system-ui,sans-serif;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}
 .hist-result{font:900 11px/1 Inter,system-ui,sans-serif;border-radius:7px;padding:4px 6px;flex:0 0 auto}
 .hist-result.w{color:#06280f;background:#7ddc8f}.hist-result.d{color:#2b2b2b;background:#c8d0d8}.hist-result.l{color:#3a0b08;background:#ff8a7a}.hist-result.a{color:var(--text-dim);background:var(--surface-3)}
+.hist-card-review{font:800 8.5px/1 Inter,system-ui,sans-serif;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:999px;padding:4px 6px;flex:0 0 auto;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hist-card-mid{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
 .hist-opening{font:700 11px/1.25 Inter,system-ui,sans-serif;color:var(--text-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 130px}
 .hist-meta{font:650 10px/1.3 Inter,system-ui,sans-serif;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
@@ -5868,10 +5869,39 @@ textarea:focus{border-color:var(--accent);outline:none}
 .hist-move-no{padding:7px 5px;color:var(--muted-2);text-align:center;background:rgba(255,255,255,.015)}
 .hist-move-cell{padding:7px 7px;display:flex;align-items:center;gap:6px;min-width:0;border-left:1px solid var(--line-soft)}
 .hist-san{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hist-badge{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--muted-2)}
-.hist-badge.brilliant,.hist-badge.great,.hist-badge.best{background:#81b64c}.hist-badge.excellent,.hist-badge.good{background:#95bb4a}.hist-badge.book{background:#b58863}.hist-badge.inaccuracy{background:#f7c631}.hist-badge.mistake{background:#ffa459}.hist-badge.blunder{background:#fa412d}.hist-badge.checkmate{background:#e7edf1}
+.hist-badge{width:17px;height:17px;border-radius:50%;flex:0 0 auto;background:var(--muted-2);display:inline-flex;align-items:center;justify-content:center;font:900 9.5px/1 Inter,system-ui,sans-serif;color:#0c1116;letter-spacing:-.3px}
+.hist-badge svg{width:10px;height:10px;display:block}
+.hist-badge.brilliant{background:#1baca6;color:#eafffd}.hist-badge.great{background:#4b9fd5;color:#f2f9ff}.hist-badge.best{background:#81b64c;color:#10200a}.hist-badge.excellent{background:#95bb4a;color:#14230a}.hist-badge.good{background:#8fbf5a;color:#14230a}.hist-badge.book{background:#b58863;color:#fff}.hist-badge.inaccuracy{background:#f7c631;color:#3a2c00}.hist-badge.mistake{background:#ffa459;color:#3d1c00}.hist-badge.blunder{background:#fa412d;color:#fff}.hist-badge.checkmate{background:#e7edf1;color:#1a1a1a}
 .hist-cpl{margin-left:auto;color:var(--muted-2);font-size:9px;font-variant-numeric:tabular-nums}
-.hist-open{display:inline-flex;margin-top:9px;font:800 10.5px/1 Inter,system-ui,sans-serif;color:var(--accent);text-decoration:none;border:1px solid var(--accent-line);background:var(--accent-soft);padding:8px 10px;border-radius:9px}
+.hist-move-cell[title]{cursor:help}
+.hist-eco{font:800 8.5px/1 Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:5px;padding:2.5px 4px;flex:0 0 auto}
+.hist-opening-row{display:flex;align-items:center;gap:6px;min-width:0}
+.hist-acc-hero{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0 2px}
+.hah-cell{border:1px solid var(--line-soft);background:var(--surface-2);border-radius:11px;padding:8px 10px;min-width:0}
+.hah-cell span{display:block;font:700 8.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-2);margin-bottom:4px}
+.hah-cell b{font:850 19px/1 Inter,system-ui,sans-serif;color:var(--text-strong);font-variant-numeric:tabular-nums}
+.hah-cell b em{font-style:normal;font-size:11px;color:var(--muted);font-weight:800;margin-left:3px}
+.hah-cell.opp b{color:var(--text-dim)}
+.hist-quality{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 2px}
+.hq-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line-soft);background:var(--surface-2);border-radius:999px;padding:4px 8px 4px 6px;font:700 9.5px/1.2 Inter,system-ui,sans-serif;color:var(--text-dim);cursor:default}
+.hq-chip b{font:850 10.5px/1 Inter,system-ui,sans-serif;color:var(--text-strong);font-variant-numeric:tabular-nums}
+.hq-chip.zero{opacity:.5}
+.hq-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.hq-dot.brilliant{background:#1baca6}.hq-dot.great{background:#4b9fd5}.hq-dot.best{background:#81b64c}.hq-dot.excellent{background:#95bb4a}.hq-dot.good{background:#8fbf5a}.hq-dot.book{background:#b58863}.hq-dot.inaccuracy{background:#f7c631}.hq-dot.mistake{background:#ffa459}.hq-dot.blunder{background:#fa412d}.hq-dot.checkmate{background:#e7edf1}
+.hist-review{border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:11px;padding:8px 10px;margin:9px 0 2px}
+.hr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.hr-label{font:800 10px/1.2 Inter,system-ui,sans-serif;color:var(--text-strong)}
+.hr-count{font:800 9.5px/1 Inter,system-ui,sans-serif;color:var(--accent);font-variant-numeric:tabular-nums}
+.hr-bar{height:5px;border-radius:99px;background:rgba(127,140,155,.22);overflow:hidden}
+.hr-bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .25s ease}
+.hist-review.done{border-color:rgba(129,182,76,.4);background:rgba(129,182,76,.1)}
+.hist-review.error{border-color:rgba(250,65,45,.4);background:rgba(250,65,45,.09)}
+.hist-detail-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px}
+.hist-detail-actions .hist-open{margin-top:0}
+.hist-reanalyze{appearance:none;border:1px solid var(--border);background:var(--surface-2);color:var(--text-dim);border-radius:9px;padding:8px 11px;font:800 10.5px/1 Inter,system-ui,sans-serif;cursor:pointer;transition:.15s ease;display:inline-flex;align-items:center;gap:5px}
+.hist-reanalyze:hover:not(:disabled){color:var(--text-strong);border-color:var(--accent-line);background:var(--surface-3)}
+.hist-reanalyze:disabled{opacity:.55;cursor:default}
+.hist-open{display:inline-flex;font:800 10.5px/1 Inter,system-ui,sans-serif;color:var(--accent);text-decoration:none;border:1px solid var(--accent-line);background:var(--accent-soft);padding:8px 10px;border-radius:9px}
 .variant-notice{margin:0 0 10px;padding:10px 11px;border:1px solid rgba(255,184,77,.55);border-radius:12px;background:linear-gradient(180deg,rgba(255,184,77,.16),rgba(255,122,89,.10));color:var(--text);box-shadow:0 8px 22px rgba(0,0,0,.18)}
 .variant-notice[hidden]{display:none !important}
 .vn-title{font:800 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffd28a;margin-bottom:5px}
@@ -6355,14 +6385,20 @@ textarea:focus{border-color:var(--accent);outline:none}
   arrowCanvas.id = "cv-arrow";
   arrowCanvas.style.cssText = "position:fixed;left:0;top:0;pointer-events:none;z-index:2147483644;display:none";
   document.documentElement.append(arrowCanvas);
-  function command(data) {
+  function command(data, opts) {
     const requestRevision = revision;
+    const silent = !!(opts && opts.silent);
     delivery = delivery.catch(() => {
     }).then(async () => {
       try {
         const result = await chrome.runtime.sendMessage({ target: "background", type: "CV_REQUEST", nonce, data });
         if (result?.error) throw Error(result.error);
       } catch (error) {
+        if (silent) {
+          try { opts.onError && opts.onError(error); } catch {
+          }
+          return;
+        }
         if (!data.stop && revision === requestRevision) {
           engineFailed = true;
           enginePhase = "error";
@@ -7545,6 +7581,8 @@ textarea:focus{border-color:var(--accent);outline:none}
       drawArrow();
     }
     if (e.data.error) {
+      try { abortReviewPassWithError(String(e.data.error)); } catch {
+      }
       cancel();
       engineFailed = true;
       enginePhase = "error";
@@ -7552,6 +7590,9 @@ textarea:focus{border-color:var(--accent);outline:none}
       render();
       return;
     }
+    // Post-game deep-review requests carry their own ids and are routed separately,
+    // so they never touch the live analysis revision/lines/current state.
+    if (routeReviewEngineData(e.data)) return;
     if (e.data.id !== revision || !current || !activePositionKey) return;
     const line = String(e.data.line ?? "");
     const info = parseInfo(line);
@@ -7717,7 +7758,9 @@ textarea:focus{border-color:var(--accent);outline:none}
     return {
       schema: 1, id: id.id, site: id.site, gameId: id.gameId, url: id.url,
       startedAt: new Date().toISOString(), endedAt: "", playerColor: flipped ? "b" : "w",
-      result: "", opening: "", moves: [], summary: null, pgn: ""
+      result: "", opening: "", moves: [], summary: null, pgn: "",
+      // Per-move classification counts (for auto-review summary)
+      classificationCounts: { brilliant: 0, great: 0, best: 0, book: 0, inaccuracy: 0, mistake: 0, blunder: 0, checkmate: 0 }
     };
   }
   function resetReviewForPath() {
@@ -7744,6 +7787,10 @@ textarea:focus{border-color:var(--accent);outline:none}
         if (item) classification = classifyMoveBadge(item, ranked[0], ranked[1]) || "";
       } catch {
       }
+      // Update classification counts
+      if (classification && reviewGame.classificationCounts) {
+        reviewGame.classificationCounts[classification] = (reviewGame.classificationCounts[classification] || 0) + 1;
+      }
       const rec = {
         ply: reviewGame.moves.length + 1,
         color: move.color,
@@ -7754,6 +7801,8 @@ textarea:focus{border-color:var(--accent);outline:none}
         promotion: move.uci[4] || "",
         beforeKey: fenKey(prevFen),
         afterKey: fenKey(afterFen),
+        fenBefore: prevFen || "",
+        fenAfter: afterFen || "",
         evalBefore: beforeWhite,
         evalAfter: null,
         cpl: null,
@@ -7790,18 +7839,95 @@ textarea:focus{border-color:var(--accent);outline:none}
       rec.classification = loss > 300 ? "blunder" : loss > 100 ? "mistake" : loss > 50 ? "inaccuracy" : loss <= 15 ? "best" : "good";
     }
   }
+  var REVIEW_CLASS_KEYS = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "blunder", "checkmate"];
+  function emptyReviewCounts() {
+    const c = {};
+    for (const k of REVIEW_CLASS_KEYS) c[k] = 0;
+    return c;
+  }
+  function reviewSideStats(moves, color) {
+    const sideMoves = (moves || []).filter((m) => !color || m.color === color);
+    const rated = sideMoves.filter((m) => Number.isFinite(m.accuracy));
+    const cplRated = sideMoves.filter((m) => Number.isFinite(m.cpl));
+    const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+    const counts = emptyReviewCounts();
+    for (const m of sideMoves) {
+      if (m.classification && Object.prototype.hasOwnProperty.call(counts, m.classification)) counts[m.classification]++;
+    }
+    // CPL-based fallback for records whose badge classification is missing.
+    const blunderFallback = sideMoves.filter((m) => m.classification !== "blunder" && Number.isFinite(m.cpl) && m.cpl > 300).length;
+    const mistakeFallback = sideMoves.filter((m) => m.classification !== "mistake" && Number.isFinite(m.cpl) && m.cpl > 100 && m.cpl <= 300).length;
+    const inaccuracyFallback = sideMoves.filter((m) => m.classification !== "inaccuracy" && Number.isFinite(m.cpl) && m.cpl > 50 && m.cpl <= 100).length;
+    return {
+      moves: sideMoves.length,
+      accuracy: avg(rated.map((m) => m.accuracy)),
+      cpl: avg(cplRated.map((m) => m.cpl)),
+      counts,
+      blunderFallback,
+      mistakeFallback,
+      inaccuracyFallback
+    };
+  }
   function reviewSummary(game) {
     const player = game.playerColor || "w";
-    const own = (game.moves || []).filter((m) => m.color === player && Number.isFinite(m.accuracy));
-    const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+    const opponent = player === "w" ? "b" : "w";
+    const ps = reviewSideStats(game.moves, player);
+    const os = reviewSideStats(game.moves, opponent);
+    const pc = ps.counts;
     return {
-      playerMoves: own.length,
-      accuracy: avg(own.map((m) => m.accuracy)),
-      cpl: avg(own.map((m) => m.cpl)),
-      mistakes: own.filter((m) => m.classification === "mistake" || (Number.isFinite(m.cpl) && m.cpl > 100)).length,
-      blunders: own.filter((m) => m.classification === "blunder" || (Number.isFinite(m.cpl) && m.cpl > 300)).length,
+      playerMoves: ps.moves,
+      opponentMoves: os.moves,
+      accuracy: ps.accuracy,
+      cpl: ps.cpl,
+      opponentAccuracy: os.accuracy,
+      opponentCpl: os.cpl,
+      counts: pc,
+      opponentCounts: os.counts,
+      brilliant: pc.brilliant,
+      great: pc.great,
+      best: pc.best,
+      excellent: pc.excellent,
+      good: pc.good,
+      book: pc.book,
+      inaccuracy: pc.inaccuracy + ps.inaccuracyFallback,
+      mistakes: pc.mistake + ps.mistakeFallback,
+      blunders: pc.blunder + ps.blunderFallback,
+      checkmate: pc.checkmate,
       totalMoves: game.moves?.length || 0
     };
+  }
+  // Summary for display: recompute from moves, but keep stored summary fields as fallback
+  // for imported/legacy records that carry aggregate stats without per-move values.
+  function historySummary(game) {
+    const fresh = reviewSummary(game);
+    const stored = game.summary || {};
+    for (const k of ["accuracy", "cpl", "opponentAccuracy", "opponentCpl"]) {
+      if (!Number.isFinite(fresh[k]) && Number.isFinite(stored[k])) fresh[k] = stored[k];
+    }
+    if ((!fresh.playerMoves || fresh.playerMoves === 0) && Number.isFinite(stored.playerMoves)) fresh.playerMoves = stored.playerMoves;
+    if ((!fresh.totalMoves || fresh.totalMoves === 0) && Number.isFinite(stored.totalMoves)) fresh.totalMoves = stored.totalMoves;
+    if ((!fresh.mistakes) && Number.isFinite(stored.mistakes)) fresh.mistakes = stored.mistakes;
+    if ((!fresh.blunders) && Number.isFinite(stored.blunders)) fresh.blunders = stored.blunders;
+    return fresh;
+  }
+  function histOpeningInfo(g) {
+    let name = g.opening || "";
+    let eco = g.openingEco || "";
+    if (!eco && name) {
+      const m = name.match(/^(.+?)\s*\(([A-E]\d{2})\)\s*$/);
+      if (m) { name = m[1]; eco = m[2]; }
+    }
+    if (!eco && name) {
+      const found = Object.values(OPENINGS).find((o) => o.name === name);
+      if (found) eco = found.eco;
+    }
+    if (!name) name = "Chess opening";
+    return { name, eco };
+  }
+  function histOpeningLabel(g) {
+    const info = histOpeningInfo(g);
+    const name = lang === "ru" ? ruTranslate(info.name) : info.name;
+    return info.eco ? `${name} (${info.eco})` : name;
   }
   function reviewPgnResult(game) {
     if (game.result === "d") return "1/2-1/2";
@@ -7837,14 +7963,50 @@ textarea:focus{border-color:var(--accent);outline:none}
     } catch {
     }
   }
+  function sanNormalize(san) {
+    return String(san || "").replace(/[+#!?]+$/g, "").replace(/\s+/g, "").trim();
+  }
+  function detectOpeningFromMoves(moves) {
+    if (!moves || moves.length === 0) return { id: "", name: "Auto / free play", eco: "", bookPlies: 0, totalPlies: 0 };
+    const played = moves.map((m) => sanNormalize(typeof m === "string" ? m : (m.san || m.uci)));
+    let best = null;
+    for (const [id, openInfo] of Object.entries(OPENINGS)) {
+      for (const line of (openInfo.lines || [])) {
+        let plies = 0;
+        for (let i = 0; i < line.length && i < played.length; i++) {
+          if (sanNormalize(line[i]) === played[i]) plies++;
+          else break;
+        }
+        // Deepest prefix wins; on a tie keep the first (canonical/base) opening in OPENINGS order.
+        if (plies >= 1 && (!best || plies > best.bookPlies)) {
+          best = { id, name: openInfo.name, eco: openInfo.eco, bookPlies: plies, totalPlies: line.length };
+        }
+      }
+    }
+    if (best) return best;
+    return { id: "", name: "Auto / free play", eco: "", bookPlies: 0, totalPlies: 0 };
+  }
+
   function completeReviewGame(result) {
     if (!reviewGame || !reviewGame.id) return;
     if (reviewGame.completedResult === result) return;
     try {
+      // Detect opening from the actual move list (not just the selected preference).
+      const detected = detectOpeningFromMoves(reviewGame.moves || []);
       reviewGame.result = result || reviewGame.result || "a";
       reviewGame.endedAt = new Date().toISOString();
       reviewGame.playerColor = flipped ? "b" : "w";
-      reviewGame.opening = reviewOpeningName();
+      reviewGame.opening = detected.name;
+      reviewGame.openingId = detected.id || "";
+      reviewGame.openingEco = detected.eco || "";
+      reviewGame.openingBookPlies = detected.bookPlies || 0;
+      reviewGame.openingTotalPlies = detected.totalPlies || 0;
+      // Rebuild aggregate classification counts from the recorded moves (source of truth).
+      const counts = emptyReviewCounts();
+      for (const m of reviewGame.moves || []) {
+        if (m.classification && Object.prototype.hasOwnProperty.call(counts, m.classification)) counts[m.classification]++;
+      }
+      reviewGame.classificationCounts = counts;
       reviewGame.summary = reviewSummary(reviewGame);
       if (!reviewGame.pgn) reviewGame.pgn = buildReviewPgn(reviewGame);
       const record = JSON.parse(JSON.stringify(reviewGame));
@@ -7857,6 +8019,8 @@ textarea:focus{border-color:var(--accent);outline:none}
           old.url = record.url || old.url;
           old.playerColor = record.playerColor || old.playerColor;
           if (!old.pgn && record.pgn) old.pgn = record.pgn;
+          // Preserve opening if old record had one
+          if (!old.opening && record.opening) old.opening = record.opening;
         } else {
           gameHistory[idx] = record;
         }
@@ -7869,6 +8033,8 @@ textarea:focus{border-color:var(--accent);outline:none}
       reviewGame.completedResult = result;
       renderHistoryList();
       if (historyOpenId === record.id) renderHistoryDetail(record.id);
+      // Automatic post-game deep review: opens the Games tab report and analyzes every ply.
+      scheduleAutoReview(record.id);
     } catch {
     }
   }
@@ -7892,27 +8058,41 @@ textarea:focus{border-color:var(--accent);outline:none}
     if (count) count.textContent = gameHistory.length ? String(gameHistory.length) : "";
     if (empty) empty.style.display = gameHistory.length ? "none" : "block";
     list.innerHTML = gameHistory.map((g) => {
-      const s = g.summary || {};
+      const s = historySummary(g);
       const acc = Number.isFinite(s.accuracy) ? Math.round(s.accuracy) + "%" : "—";
       const moves = s.totalMoves ?? g.moves?.length ?? 0;
-      const rawOpening = g.opening || "Chess game";
-      const opening = lang === "ru" ? ruTranslate(rawOpening) : rawOpening;
+      const oi = histOpeningInfo(g);
+      const openingName = lang === "ru" ? ruTranslate(oi.name) : oi.name;
+      const reviewBadge = g.review?.state === "running"
+        ? `<span class="hist-card-review" title="Deep review in progress">${g.review.done ?? 0}/${g.review.total ?? moves}</span>`
+        : "";
       return `<button class="hist-card" type="button" data-hist-id="${histEsc(g.id)}">
         <span class="hist-card-top">
           <span class="hist-site">${histEsc(g.site === "lichess" ? "Lichess" : "chess.com")}</span>
           <span class="hist-date">${histEsc(formatHistDate(g.endedAt || g.startedAt))}</span>
+          ${reviewBadge}
           ${histResultBadge(g.result)}
         </span>
-        <span class="hist-card-mid"><span class="hist-opening">${histEsc(opening)}</span></span>
-        <span class="hist-meta"><span><b>${moves}</b> moves</span><span><b>${acc}</b> acc</span><span><b>${s.blunders ?? 0}</b> blunders</span><span><b>${s.mistakes ?? 0}</b> mistakes</span></span>
+        <span class="hist-card-mid"><span class="hist-opening-row"><span class="hist-opening">${histEsc(openingName)}</span>${oi.eco ? `<span class="hist-eco">${histEsc(oi.eco)}</span>` : ""}</span></span>
+        <span class="hist-meta"><span><b>${moves}</b> moves</span><span><b>${acc}</b> acc</span><span><b>${s.brilliant ?? 0}</b> brilliant</span><span><b>${s.blunders ?? 0}</b> blunders</span><span><b>${s.mistakes ?? 0}</b> mistakes</span></span>
       </button>`;
     }).join("");
     if (lang === "ru") applyLanguageRu(list);
   }
+  function histBadgeHtml(classification) {
+    const kind = BADGE_STYLES[classification] ? classification : "";
+    if (!kind) return `<span class="hist-badge"></span>`;
+    if (kind === "book") return `<span class="hist-badge book" role="img" aria-label="${histEsc(tr(BADGE_STYLES.book.label))}" title="${histEsc(tr(BADGE_STYLES.book.label))}">${BOOK_SVG}</span>`;
+    const info = BADGE_STYLES[kind];
+    const label = tr(info.label);
+    return `<span class="hist-badge ${kind}" role="img" aria-label="${histEsc(label)}" title="${histEsc(label)}">${histEsc(info.glyph)}</span>`;
+  }
   function histMoveCell(move) {
     if (!move) return `<div class="hist-move-cell"></div>`;
     const acc = Number.isFinite(move.accuracy) ? `<span class="hist-cpl">${Math.round(move.accuracy)}%</span>` : "";
-    return `<div class="hist-move-cell"><span class="hist-badge ${histEsc(move.classification || "")}"></span><span class="hist-san">${histEsc(move.san)}</span>${acc}</div>`;
+    const kind = BADGE_STYLES[move.classification] ? move.classification : "";
+    const cellTitle = kind ? tr(BADGE_STYLES[kind].label) : "";
+    return `<div class="hist-move-cell"${cellTitle ? ` title="${histEsc(cellTitle)}"` : ""}>${histBadgeHtml(move.classification)}<span class="hist-san">${histEsc(move.san)}</span>${acc}</div>`;
   }
   function histEvalGraph(moves) {
     const pts = (moves || []).map((m, i) => {
@@ -7927,6 +8107,47 @@ textarea:focus{border-color:var(--accent);outline:none}
       <path d="${line}" fill="none" stroke="#ff7a59" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>`;
   }
+  var HIST_QUALITY_CHIPS = [
+    ["brilliant", "Brilliants", "Brilliant move"],
+    ["great", "Great moves", "Great move"],
+    ["best", "Best moves", "Best move"],
+    ["excellent", "Excellent moves", "Excellent move"],
+    ["good", "Good moves", "Good move"],
+    ["book", "Book moves", "Book move"],
+    ["inaccuracy", "Inaccuracies", "Inaccuracy"],
+    ["mistake", "Mistakes", "Mistake"],
+    ["blunder", "Blunders", "Blunder"],
+    ["checkmate", "Checkmates", "Checkmate"]
+  ];
+  function histAccuracyValue(v) {
+    return Number.isFinite(v) ? Math.round(v) + "%" : "—";
+  }
+  function histReviewBanner(g) {
+    const rv = g.review;
+    if (rv && rv.state === "running") {
+      const total = Math.max(1, rv.total || (g.moves || []).length || 1);
+      const done = Math.max(0, Math.min(total, rv.done || 0));
+      const pct = Math.round((done / total) * 100);
+      return `<div class="hist-review" role="status" aria-label="Review progress">
+        <div class="hr-top"><span class="hr-label">Reviewing moves…</span><span class="hr-count">${done}/${total}</span></div>
+        <div class="hr-bar"><i style="width:${pct}%"></i></div>
+      </div>`;
+    }
+    if (rv && rv.state === "error") {
+      const msg = rv.message ? tr(rv.message) : tr("Engine did not answer every position. You can retry.");
+      return `<div class="hist-review error" role="status">
+        <div class="hr-top"><span class="hr-label">Deep review incomplete</span><span class="hr-count">${rv.done || 0}/${rv.total || (g.moves || []).length}</span></div>
+        <div class="hint" style="margin:2px 0 0">${histEsc(msg)}</div>
+      </div>`;
+    }
+    if (rv && rv.state === "done") {
+      const n = rv.analyzed || rv.total || (g.moves || []).length;
+      return `<div class="hist-review done" role="status">
+        <div class="hr-top"><span class="hr-label">Deep review complete</span><span class="hr-count">${n} ${lang === "ru" ? "" : "positions"}</span></div>
+      </div>`;
+    }
+    return "";
+  }
   function renderHistoryDetail(id) {
     const g = gameHistory.find((x) => x.id === id);
     const root = _elReal("history-detail");
@@ -7936,30 +8157,45 @@ textarea:focus{border-color:var(--accent);outline:none}
     historyOpenId = id;
     listView.hidden = true;
     detailView.hidden = false;
-    const s = g.summary || reviewSummary(g);
+    const s = historySummary(g);
     const moves = g.moves || [];
     let rows = "";
     for (let i = 0; i < moves.length; i += 2) {
       rows += `<div class="hist-move-row"><div class="hist-move-no">${Math.floor(i / 2) + 1}.</div>${histMoveCell(moves[i])}${histMoveCell(moves[i + 1])}</div>`;
     }
     const stat = (label, value) => `<div class="hist-stat"><span>${label}</span><b>${value}</b></div>`;
+    const chips = HIST_QUALITY_CHIPS.map(([key, label, titleKey]) => {
+      const count = s.counts && Number.isFinite(s.counts[key]) ? s.counts[key] : (s[key] ?? 0);
+      const title = tr(titleKey);
+      return `<span class="hq-chip ${count ? "" : "zero"}" title="${histEsc(title)}" aria-label="${histEsc(title)}"><span class="hq-dot ${key}"></span><b>${count}</b> ${label}</span>`;
+    }).join("");
+    const running = g.review?.state === "running";
     root.innerHTML = `
       <div class="hist-detail-head">
         <div><div class="hist-detail-title">${histEsc(g.site === "lichess" ? "Lichess game" : "chess.com game")}</div>
-        <div class="hist-detail-sub">${histEsc(formatHistDate(g.endedAt || g.startedAt))} · ${histEsc(lang === "ru" ? ruTranslate(g.opening || "Chess opening") : (g.opening || "Chess opening"))}</div></div>
+        <div class="hist-detail-sub">${histEsc(formatHistDate(g.endedAt || g.startedAt))} · ${histEsc(histOpeningLabel(g))}</div></div>
         ${histResultBadge(g.result)}
       </div>
+      ${histReviewBanner(g)}
+      <div class="hist-acc-hero">
+        <div class="hah-cell"><span>Your accuracy</span><b>${histAccuracyValue(s.accuracy)}</b></div>
+        <div class="hah-cell opp"><span>Opponent accuracy</span><b>${histAccuracyValue(s.opponentAccuracy)}</b></div>
+      </div>
+      <div class="hist-quality" role="group" aria-label="Move quality counts">${chips}</div>
       <div class="hist-summary">
-        ${stat("Accuracy", Number.isFinite(s.accuracy) ? Math.round(s.accuracy) + "%" : "—")}
         ${stat("Avg CPL", Number.isFinite(s.cpl) ? Math.round(s.cpl) : "—")}
+        ${stat("Opp CPL", Number.isFinite(s.opponentCpl) ? Math.round(s.opponentCpl) : "—")}
         ${stat("Moves", s.totalMoves ?? moves.length)}
+        ${stat("Your moves", s.playerMoves ?? 0)}
         ${stat("Mistakes", s.mistakes ?? 0)}
         ${stat("Blunders", s.blunders ?? 0)}
-        ${stat("Your moves", s.playerMoves ?? 0)}
       </div>
       ${histEvalGraph(moves)}
       <div class="hist-moves">${rows || `<div class="hist-empty">No move list stored for this game.</div>`}</div>
-      <a class="hist-open" href="${histEsc(g.url || "#")}" target="_blank" rel="noopener">Open original game ↗</a>`;
+      <div class="hist-detail-actions">
+        <button class="hist-reanalyze" id="hist-reanalyze" type="button"${running ? " disabled" : ""} aria-label="Re-analyze game with the engine">↻ <span>${running ? "Reviewing moves…" : "Re-analyze game"}</span></button>
+        <a class="hist-open" href="${histEsc(g.url || "#")}" target="_blank" rel="noopener">Open original game ↗</a>
+      </div>`;
     if (lang === "ru") applyLanguageRu(root);
   }
   function closeHistoryDetail() {
@@ -7981,6 +8217,12 @@ textarea:focus{border-color:var(--accent);outline:none}
     _elReal("history-list")?.addEventListener("click", (e) => {
       const card = e.target?.closest?.("[data-hist-id]");
       if (card) renderHistoryDetail(card.dataset.histId);
+    });
+    _elReal("history-detail")?.addEventListener("click", (e) => {
+      const btn = e.target?.closest?.("#hist-reanalyze");
+      if (btn && historyOpenId && !btn.disabled) {
+        startGameReview(historyOpenId, { force: true, openDetail: true }).catch(() => {});
+      }
     });
     _elReal("hist-export")?.addEventListener("click", () => {
       try {
@@ -8016,6 +8258,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     _elReal("hist-clear")?.addEventListener("click", () => {
       if (!gameHistory.length) return;
       if (window.confirm(tr("Clear all locally saved PocketFish games?"))) {
+        cancelReviewPass();
         gameHistory = [];
         historyOpenId = null;
         persistGameHistory();
@@ -8033,6 +8276,327 @@ textarea:focus{border-color:var(--accent);outline:none}
     }).catch(() => { historyLoaded = true; });
   } catch {
     historyLoaded = true;
+  }
+
+  // ---- Post-game automatic deep review (sequential engine pass over every ply) ----
+  var REVIEW_ID_BASE = 720000000;
+  var REVIEW_POSITION_TIMEOUT = 9000;
+  var reviewSeq = 0;
+  var reviewPass = null; // { gameId, cancelled, total, done }
+  var reviewWaiters = new Map(); // engine request id -> waiter
+  var autoReviewTimer = 0;
+
+  function reviewRenderTick(gameId) {
+    try {
+      renderHistoryList();
+      if (historyOpenId === gameId) renderHistoryDetail(gameId);
+    } catch {
+    }
+  }
+  function cancelReviewPass() {
+    if (reviewPass) reviewPass.cancelled = true;
+    for (const [id, w] of reviewWaiters) {
+      clearTimeout(w.timer);
+      try { w.resolve({ id, ok: false, cancelled: true, lines: [], rank1: null, rank2: null, best: "" }); } catch {
+      }
+    }
+    reviewWaiters.clear();
+    reviewPass = null;
+  }
+  function abortReviewPassWithError(message) {
+    const pass = reviewPass;
+    if (!pass) return;
+    const g = gameHistory.find((x) => x.id === pass.gameId);
+    cancelReviewPass();
+    if (g && g.review && g.review.state === "running") {
+      g.review.state = "error";
+      g.review.message = message || "Engine error";
+      g.review.finishedAt = new Date().toISOString();
+      try { persistGameHistory(); } catch {
+      }
+      reviewRenderTick(g.id);
+    }
+  }
+  // Engine listener hook: returns true when the message belongs to a review request.
+  function routeReviewEngineData(data) {
+    const id = Number(data && data.id);
+    if (!Number.isInteger(id) || !reviewWaiters.has(id)) return false;
+    const w = reviewWaiters.get(id);
+    const line = String(data.line ?? "");
+    if (line.startsWith("info ")) {
+      try {
+        const info = parseInfo(line);
+        if (info && info.rank >= 1 && info.rank <= 3 && !info.bound) {
+          const prev = w.lines.get(info.rank);
+          if (!prev || info.depth >= prev.depth) w.lines.set(info.rank, info);
+        }
+      } catch {
+      }
+    } else if (line.startsWith("bestmove")) {
+      const token = (line.split(/\s+/)[1] || "").toLowerCase();
+      finishReviewWaiter(id, /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(token) ? token : "");
+    }
+    return true;
+  }
+  function finishReviewWaiter(id, bestUci) {
+    const w = reviewWaiters.get(id);
+    if (!w) return;
+    const ranked = [...w.lines.values()].sort((a, b) => (a.rank - b.rank) || (b.depth - a.depth));
+    w.resolve({
+      id,
+      ok: true,
+      best: bestUci || ranked[0]?.pv?.[0] || "",
+      lines: ranked,
+      rank1: ranked[0] || null,
+      rank2: ranked[1] || null
+    });
+  }
+  function reviewAnalyzeFen(fen) {
+    return new Promise((resolve) => {
+      reviewSeq += 1;
+      const id = REVIEW_ID_BASE + reviewSeq;
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (reviewWaiters.get(id) === waiter) reviewWaiters.delete(id);
+        resolve(result);
+      };
+      const timer = setTimeout(() => {
+        finish({ id, ok: false, timeout: true, best: "", lines: [], rank1: null, rank2: null });
+      }, REVIEW_POSITION_TIMEOUT);
+      const waiter = {
+        timer,
+        fen,
+        lines: new Map(),
+        resolve: finish
+      };
+      reviewWaiters.set(id, waiter);
+      try {
+        command({ id, fen, depth: 12, mode: "review" }, {
+          silent: true,
+          onError: () => finish({ id, ok: false, error: "send failed", best: "", lines: [], rank1: null, rank2: null })
+        });
+      } catch (err) {
+        finish({ id, ok: false, error: String(err), best: "", lines: [], rank1: null, rank2: null });
+      }
+    });
+  }
+  function reviewTerminalWhiteCp(fen) {
+    try {
+      const c = new Chess(fen);
+      if (!c.isGameOver()) return null;
+      const winner = gameTerminalWinner(c);
+      if (winner === "w") return MATE_CP;
+      if (winner === "b") return -MATE_CP;
+      return 0;
+    } catch {
+      return null;
+    }
+  }
+  // Rebuild every position of the game. New records carry the exact full FENs seen live;
+  // legacy records are replayed from the starting position via UCI/SAN.
+  function reconstructReviewPositions(g) {
+    const moves = g.moves || [];
+    if (moves.length && moves.every((m) => m && m.fenBefore && m.fenAfter)) {
+      return moves.map((m) => ({ move: m, before: m.fenBefore, after: m.fenAfter }));
+    }
+    const out = [];
+    try {
+      const c = new Chess();
+      for (const m of moves) {
+        const before = c.fen();
+        let made = null;
+        try {
+          if (m.uci && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m.uci)) {
+            made = c.move({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] || undefined });
+          }
+        } catch {
+          made = null;
+        }
+        if (!made && m.san) {
+          try {
+            made = c.move(m.san);
+          } catch {
+            made = null;
+          }
+        }
+        if (!made) break;
+        out.push({ move: m, before, after: c.fen() });
+      }
+    } catch {
+    }
+    return out;
+  }
+  function classifyReviewMove(move, fen, beforeEval, loss) {
+    const uci = String(move.uci || "").toLowerCase();
+    if (uci) {
+      try {
+        if (moveIsCheckmate(fen, uci)) return "checkmate";
+      } catch {
+      }
+    }
+    const bestLine = beforeEval && beforeEval.rank1;
+    const bestUci = String((beforeEval && (beforeEval.best || bestLine?.pv?.[0])) || "").toLowerCase();
+    const isBest = !!(bestUci && uci && bestUci === uci);
+    if (isBest && bestLine) {
+      try {
+        if (sacrificeCandidate(fen, bestLine, bestLine)) return "brilliant";
+      } catch {
+      }
+      const bestScore = lineScoreValue(bestLine);
+      const secondScore = lineScoreValue(beforeEval.rank2);
+      if (beforeEval.rank2 && bestScore !== null && secondScore !== null && bestScore - secondScore >= 150) return "great";
+      return "best";
+    }
+    if (loss > 300) return "blunder";
+    if (loss > 100) return "mistake";
+    if (loss > 50) return "inaccuracy";
+    if (loss <= 15) return "best";
+    if (loss <= 30) return "excellent";
+    return "good";
+  }
+  async function startGameReview(gameId, opts) {
+    opts = opts || {};
+    const g = gameHistory.find((x) => x.id === gameId);
+    if (!g || !Array.isArray(g.moves) || !g.moves.length) return;
+    if (reviewPass && reviewPass.gameId === gameId && !opts.force) return;
+    if (reviewPass) cancelReviewPass();
+    try {
+      if (opts.openDetail !== false) {
+        showTab("games");
+        renderHistoryDetail(gameId);
+      }
+    } catch {
+    }
+    // Re-detect the opening from the actual moves (also upgrades legacy records).
+    try {
+      const det = detectOpeningFromMoves(g.moves);
+      if (det && det.bookPlies > 0) {
+        g.opening = det.name;
+        g.openingId = det.id || "";
+        g.openingEco = det.eco || "";
+        g.openingBookPlies = det.bookPlies;
+        g.openingTotalPlies = det.totalPlies;
+      }
+    } catch {
+    }
+    const positions = reconstructReviewPositions(g);
+    const total = g.moves.length;
+    g.review = { state: "running", done: 0, total, analyzed: 0, failed: 0, startedAt: new Date().toISOString(), depth: 12 };
+    reviewPass = { gameId, cancelled: false, running: true, total, done: 0 };
+    reviewRenderTick(gameId);
+
+    if (!positions.length) {
+      g.review.state = "error";
+      g.review.message = "Could not replay the move list.";
+      g.review.finishedAt = new Date().toISOString();
+      reviewPass = null;
+      persistGameHistory();
+      reviewRenderTick(gameId);
+      return;
+    }
+
+    // Analyze every unique position (before each ply + the final position), sequentially.
+    const unique = [];
+    const seenFen = new Set();
+    for (const p of positions) {
+      for (const f of [p.before, p.after]) {
+        if (f && !seenFen.has(f)) {
+          seenFen.add(f);
+          unique.push(f);
+        }
+      }
+    }
+    const evalByFen = new Map();
+    let analyzed = 0;
+    let failed = 0;
+    for (const fen of unique) {
+      if (!reviewPass || reviewPass.cancelled || reviewPass.gameId !== gameId) return;
+      let data;
+      const terminal = reviewTerminalWhiteCp(fen);
+      if (terminal !== null) {
+        data = { whiteCp: terminal, rank1: null, rank2: null, best: "", terminal: true };
+      } else {
+        const r = await reviewAnalyzeFen(fen);
+        if (!reviewPass || reviewPass.cancelled || reviewPass.gameId !== gameId) return;
+        const turn = fen.split(" ")[1];
+        const whiteCp = r.rank1 ? lineWhiteCp(r.rank1, turn) : null;
+        data = { whiteCp, rank1: r.rank1, rank2: r.rank2, best: r.best || "", failed: !r.rank1 || whiteCp === null };
+        if (data.failed) failed++;
+      }
+      evalByFen.set(fen, data);
+      analyzed++;
+      let done = 0;
+      for (const p of positions) if (evalByFen.has(p.before) && evalByFen.has(p.after)) done++;
+      reviewPass.done = done;
+      g.review.done = done;
+      g.review.analyzed = analyzed;
+      g.review.failed = failed;
+      if (analyzed % 3 === 0 || done === total) persistGameHistory();
+      reviewRenderTick(gameId);
+    }
+
+    // Recompute every move's evaluation, CPL, accuracy and classification.
+    for (const p of positions) {
+      const before = evalByFen.get(p.before);
+      const after = evalByFen.get(p.after);
+      if (!before || !after) continue;
+      const m = p.move;
+      const mover = m.color || p.before.split(" ")[1];
+      const sign = mover === "w" ? 1 : -1;
+      const beforeCp = Number.isFinite(before.whiteCp) ? before.whiteCp * sign : null;
+      const afterCp = Number.isFinite(after.whiteCp) ? after.whiteCp * sign : null;
+      if (beforeCp === null || afterCp === null) continue;
+      const loss = Math.max(0, Math.min(STATS_CPL_CAP, beforeCp - afterCp));
+      const winDiff = Math.max(0, cpToWinPercent(beforeCp) - cpToWinPercent(afterCp));
+      const accuracy = Math.min(100, Math.max(0, 103.1668 * Math.exp(-0.04354 * winDiff) - 3.1669));
+      m.evalBefore = Math.round(before.whiteCp * 10) / 10;
+      m.evalAfter = Math.round(after.whiteCp * 10) / 10;
+      m.cpl = Math.round(loss * 10) / 10;
+      m.accuracy = Math.round(accuracy * 10) / 10;
+      if (before.best) m.bestUci = before.best;
+      let cls = classifyReviewMove(m, p.before, before, loss);
+      const plyIndex = (Number(m.ply) || positions.indexOf(p) + 1) - 1;
+      if (g.openingBookPlies && plyIndex >= 0 && plyIndex < g.openingBookPlies && (cls === "best" || cls === "excellent" || cls === "good")) cls = "book";
+      m.classification = cls;
+    }
+
+    const counts = emptyReviewCounts();
+    for (const m of g.moves) {
+      if (m.classification && Object.prototype.hasOwnProperty.call(counts, m.classification)) counts[m.classification]++;
+    }
+    g.classificationCounts = counts;
+    g.summary = reviewSummary(g);
+    g.review = {
+      state: failed ? "error" : "done",
+      done: total,
+      total,
+      analyzed: unique.length,
+      failed,
+      message: failed ? "Some positions could not be analyzed." : "",
+      finishedAt: new Date().toISOString(),
+      depth: 12
+    };
+    reviewPass = null;
+    persistGameHistory();
+    reviewRenderTick(gameId);
+  }
+  function scheduleAutoReview(gameId) {
+    clearTimeout(autoReviewTimer);
+    autoReviewTimer = setTimeout(() => {
+      try {
+        if (streamProof) return;
+        const g = gameHistory.find((x) => x.id === gameId);
+        if (!g) return;
+        showTab("games");
+        renderHistoryDetail(gameId);
+        if (g.review && g.review.state === "done") return;
+        startGameReview(gameId, { openDetail: false }).catch(() => {});
+      } catch {
+      }
+    }, 1100);
   }
 
   function lineWhiteCp(line, turn) {
@@ -8185,6 +8749,8 @@ textarea:focus{border-color:var(--accent);outline:none}
       resetAutoPick();
       if (sessionStats.key !== sessionStorageKey() || sessionStats.moves || sessionStats.result) resetSessionStats(true);
       pendingStatsMove = null;
+      clearTimeout(autoReviewTimer);
+      cancelReviewPass();
       resetReviewForPath();
       sessionStartChecked = false;
       current = "";
@@ -9331,6 +9897,40 @@ textarea:focus{border-color:var(--accent);outline:none}
     "moves": "ходов", "acc": "точн.", "blunders": "зевков", "mistakes": "ошибок",
     "Clear all locally saved PocketFish games?": "Удалить все локально сохранённые партии PocketFish?",
     "No move list stored for this game.": "Для этой партии список ходов не сохранён.",
+    // Post-game deep review
+    "brilliant": "брил.",
+    "Your accuracy": "Ваша точность",
+    "Opponent accuracy": "Точность соперника",
+    "Opp accuracy": "Точность соперника",
+    "Opp CPL": "Средний CPL соперника",
+    "Move quality counts": "Количество ходов по качеству",
+    "Brilliants": "Бриллианты",
+    "Great moves": "Отличные ходы",
+    "Best moves": "Лучшие ходы",
+    "Excellent moves": "Превосходные ходы",
+    "Good moves": "Хорошие ходы",
+    "Book moves": "Книжные ходы",
+    "Inaccuracies": "Неточности",
+    "Checkmates": "Маты",
+    "Brilliant move": "Бриллиантовый ход",
+    "Great move": "Отличный ход",
+    "Best move": "Лучший ход",
+    "Excellent move": "Превосходный ход",
+    "Good move": "Хороший ход",
+    "Book move": "Книжный ход",
+    "Inaccuracy": "Неточность",
+    "Mistake": "Ошибка",
+    "Blunder": "Зевок",
+    "Review progress": "Прогресс разбора",
+    "Reviewing moves…": "Разбираем ходы…",
+    "Deep review in progress": "Идёт глубокий разбор",
+    "Deep review complete": "Глубокий разбор завершён",
+    "Deep review incomplete": "Разбор выполнен не полностью",
+    "Re-analyze game": "Разобрать заново",
+    "Re-analyze game with the engine": "Запустить глубокий разбор партии движком",
+    "Engine did not answer every position. You can retry.": "Движок ответил не на все позиции. Можно повторить.",
+    "Could not replay the move list.": "Не удалось воспроизвести список ходов.",
+    "Some positions could not be analyzed.": "Часть позиций не удалось разобрать.",
     // Settings, labels and accessibility
     "Profile": "Профиль", "Profile name": "Название профиля", "Save": "Сохранить",
     "Settings profile": "Профиль настроек", "Delete selected profile": "Удалить выбранный профиль",

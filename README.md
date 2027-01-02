@@ -1,6 +1,6 @@
 # PocketFish — Chess Vision Assistant
 
-**Version 4.4.1** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
+**Version 4.5.0** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
 
 PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the live board, runs a local Stockfish engine, draws the best move and alternative arrows directly on the board, shows move-quality badges, opening-book moves, coaching hints, and a compact 320 px panel.
 
@@ -16,7 +16,9 @@ PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the
 - **5 arrow styles** — Classic, Thin, Bold, Dashed, Neon; proportional scaling, DPR-crisp canvas, drawn on the opponent's turn too.
 - **Engine status row** — live state (`Idle` / `Starting` / `Searching` / `Ready` / `Error`), depth and `kN/s` in the hero under the eval bar; hover for backend, target depth, seldepth, nodes, time and hash. The popup shows a compact `Engine: State · dX/Y · kN/s` line too.
 - **Session statistics** — collapsible **Session** card in **Play**: win%-based accuracy, average centipawn loss, mistakes, blunders and W / D / L. It counts only your moves (bottom side of the board) that had an engine evaluation before and after; persists across reloads for the same game URL and resets automatically on a new game / start position, or manually via **Reset**.
-- **Game history & local review** — a dedicated **Games** tab automatically saves completed chess.com/Lichess games in this browser: result, opening, SAN move list, per-move accuracy/CPL/classification, an evaluation graph, summary tiles and generated PGN. Games can be opened for review and exported/imported as JSON; no account or server upload.
+- **Automatic post-game analysis (autoразбор)** — the moment a game finishes, PocketFish opens the **Games** tab and runs a full engine pass over every ply: it counts **brilliant moves, great/best/book moves, inaccuracies, mistakes, blunders and checkmates**, computes accuracy **and average CPL for both sides**, detects the **opening name + ECO from the actual moves** (deepest match in the built-in opening tree), draws the evaluation graph and badges every move. A progress bar tracks the review and a **Re-analyze** button re-runs it on demand.
+- **Game history & local review** — the **Games** tab automatically saves completed chess.com/Lichess games in this browser: result, detected opening (name/ECO), SAN move list, per-move accuracy/CPL/classification, the deep-review report, evaluation graph, summary tiles and generated PGN. Games can be opened for review and exported/imported as JSON; no account or server upload.
+- **Авторазбор после партии (RU)** — после окончания игры PocketFish сам открывает вкладку **«Игры»** и анализирует каждый ход: считает **бриллианты, отличные/лучшие/книжные ходы, неточности, ошибки и зевки**, показывает точность и средний CPL **за обе стороны**, определяет **дебют и ECO по реальным ходам** (например, «Итальянская партия (C50)»), строит график оценки и подписывает каждый ход. Идёт индикатор прогресса, а кнопка **«Разобрать заново»** запускает анализ повторно.
 - **Square highlights & move badges** — best / great / brilliant / mistake / blunder / checkmate markers.
 - **Opening book + Auto openings** — single book arrow, zero engine requests while in book; Auto picks a suggested opening for White/Black.
 - **14 play modes** with recommended rating ranges, engine strength, depth/time and play style (see table below).

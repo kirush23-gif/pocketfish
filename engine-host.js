@@ -3490,7 +3490,9 @@
     endgame: { label: "Endgame", skill: 20, maxDepth: 24, time: 12e3, depthBoost: 8, engine: "full" },
     expert: { label: "Expert", skill: 20, maxDepth: 26, time: 10e3, depthBoost: 8, engine: "full" },
     master: { label: "Master", skill: 20, maxDepth: 34, time: 18e3, depthBoost: 18, engine: "full" },
-    ultra: { label: "Ultra", skill: 20, maxDepth: 40, time: 30e3, depthBoost: 24, engine: "full", forceMax: true }
+    ultra: { label: "Ultra", skill: 20, maxDepth: 40, time: 30e3, depthBoost: 24, engine: "full", forceMax: true },
+    // Post-game auto-review: full-strength but fast fixed-depth passes over every ply.
+    review: { label: "Review", skill: 20, maxDepth: 15, time: 650, depthBoost: 0, engine: "lite" }
   };
   var MODE_ALIASES = {
     noob: "rookie", intermediate: "club", practical: "club",
