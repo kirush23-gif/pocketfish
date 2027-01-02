@@ -3,6 +3,19 @@
 All notable changes to **PocketFish** are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.3.1] — 2027-01-02
+
+### Added
+- **Two new themes**: **Ruby** (dark wine with rose-red accent) and **Sage** (light botanical green). Both are available in the panel Style tab, the extension popup and the UI preview, with EN/RU names (**Рубин**, **Шалфей**).
+
+### Fixed
+- **Prediction/hint color now stays in the active theme** instead of turning cyan after the first move. The dashed opponent prediction arrow, hero move gradient, and legend dash all use the theme accent (and respect a custom accent). On the opponent's turn the hero suggestion and single dashed prediction arrow remain in the same theme color as on the player's turn; the dashed line still distinguishes a prediction.
+- Updated prediction tooltip/action strings in EN and RU to describe the theme-colored dashed arrow instead of a cyan one.
+
+### Tests
+- New Themes/Prediction suite: 12 theme cards, Ruby/Sage selection and persistence, accent-driven dashed prediction arrow on both turns, hero/legend color, custom accent + reset, RU theme names, and popup theme coverage.
+- Lichess/Chessground suite updated to expect the theme-accent dashed prediction arrow on both turns.
+
 ## [4.3.0] — 2027-01-01
 
 ### Added

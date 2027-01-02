@@ -145,6 +145,36 @@
   --scroll-thumb:#cfc2b0;--scroll-track:#efe8dc;--shadow:rgba(60,40,20,.14);
   --avatar-bg:var(--bg);--avatar-bd:var(--border);
 }
+:root[data-theme="ruby"]{
+  color-scheme:dark;
+  --bg:#1a0b10;--surface:#251017;--surface-2:#321620;--surface-3:#3f1c29;
+  --border:#5a2a3a;--line:#3c1c27;--line-soft:#2c141c;
+  --text:#f5e4e9;--text-strong:#fff7f9;--text-dim:#d6b5c0;
+  --muted:#a98290;--muted-2:#7d5b68;--muted-3:#8e6a78;
+  --accent:#f43f5e;--accent-2:#fb7185;--on-accent:#2b0610;
+  --source:#f43f5e;--dest:#fbbf24;--danger:#fbbf24;
+  --arrow-2:#38bdf8;--arrow-3:#fbbf24;
+  --input-bg:#2a121b;--deep-bg:#10060a;
+  --btn-bg:#241017;--btn-bg-hover:#3a1a26;--li-hover:#2c141d;
+  --primary-bg:#f43f5e;--primary-bg-hover:#fb7185;--primary-text:#2b0610;
+  --scroll-thumb:#5a2a3a;--scroll-track:#10060a;--shadow:rgba(16,0,6,.82);
+  --avatar-bg:var(--bg);--avatar-bd:var(--border);
+}
+:root[data-theme="sage"]{
+  color-scheme:light;
+  --bg:#f1f6f0;--surface:#fbfdf9;--surface-2:#e5eee2;--surface-3:#d7e5d3;
+  --border:#c2d5be;--line:#d9e6d5;--line-soft:#e6efe3;
+  --text:#1c2a1d;--text-strong:#0c170e;--text-dim:#435845;
+  --muted:#627966;--muted-2:#849888;--muted-3:#768b7a;
+  --accent:#2e7d4f;--accent-2:#3f9d68;--on-accent:#ffffff;
+  --source:#2e7d4f;--dest:#b91c1c;--danger:#b91c1c;
+  --arrow-2:#2563eb;--arrow-3:#c2410c;
+  --input-bg:#edf4eb;--deep-bg:#e3ede0;
+  --btn-bg:#edf4eb;--btn-bg-hover:#dbe8d7;--li-hover:#eff5ed;
+  --primary-bg:#2e7d4f;--primary-bg-hover:#256a42;--primary-text:#ffffff;
+  --scroll-thumb:#b9cfb4;--scroll-track:#e5eee2;--shadow:rgba(20,50,25,.15);
+  --avatar-bg:var(--bg);--avatar-bd:var(--border);
+}
 *{box-sizing:border-box}
 button{font-family:inherit}
 html,body{margin:0;padding:0}
@@ -178,9 +208,9 @@ body{width:320px;padding:15px 16px 13px;overflow:hidden;background:var(--bg);col
 
 .pop-themes{margin:2px 0 11px}
 .pop-themes .pop-label{margin-bottom:7px}
-.pop-swatches{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.pop-swatches{display:flex;align-items:center;justify-content:space-between;gap:3px}
 .pop-swatch{
-  position:relative;width:23px;height:23px;padding:0;border:0;border-radius:50%;cursor:pointer;flex:0 0 auto;
+  position:relative;width:20px;height:20px;padding:0;border:0;border-radius:50%;cursor:pointer;flex:0 0 auto;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 0 0 1px rgba(0,0,0,.25);
   transition:transform .12s,box-shadow .12s;
 }
@@ -303,7 +333,7 @@ body{width:320px;padding:15px 16px 13px;overflow:hidden;background:var(--bg);col
 </svg></span>
   <div>
     <div class="pop-title">PocketFish</div>
-    <div class="pop-ver">v4.3.0</div>
+    <div class="pop-ver">v4.3.1</div>
   </div>
   <span class="pop-live"></span>
 </div>
@@ -328,6 +358,6 @@ body{width:320px;padding:15px 16px 13px;overflow:hidden;background:var(--bg);col
 </div>
 
 <button class="pop-btn" id="restore" type="button" hidden>Show panel on this page</button>
-<div class="pop-foot"><span id="version">PocketFish v4.3.0</span><br>Names by Kirushash97 &middot; Built by Kirushash97</div>
+<div class="pop-foot"><span id="version">PocketFish v4.3.1</span><br>Names by Kirushash97 &middot; Built by Kirushash97</div>
 <script src="popup.js"></script>
 </body></html>

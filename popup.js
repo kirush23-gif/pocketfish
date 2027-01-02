@@ -9,7 +9,9 @@
     { id: "mono", name: "Mono", bg: "#121416", accent: "#e2e8f0" },
     { id: "aurora", name: "Aurora", bg: "#0b1024", accent: "#5eead4" },
     { id: "frost", name: "Frost", bg: "#f3f6fa", accent: "#0284c7" },
-    { id: "paper", name: "Paper", bg: "#f6f2ea", accent: "#0f766e" }
+    { id: "paper", name: "Paper", bg: "#f6f2ea", accent: "#0f766e" },
+    { id: "ruby", name: "Ruby", bg: "#1a0b10", accent: "#f43f5e" },
+    { id: "sage", name: "Sage", bg: "#f1f6f0", accent: "#2e7d4f" }
   ];
   var LEGACY = { default: "coral", sunset: "ember", nord: "deep-ocean", light: "frost" };
   var DEFAULT_THEME = "coral";

@@ -4422,7 +4422,7 @@
     const mapped = FOCUS_ALIASES[value2] || value2;
     return Object.hasOwn(STUDY_FOCI, mapped) ? mapped : "balanced";
   }
-  var THEMES = ["coral", "deep-ocean", "midnight", "emerald", "violet", "ember", "mono", "aurora", "frost", "paper"];
+  var THEMES = ["coral", "deep-ocean", "midnight", "emerald", "violet", "ember", "mono", "aurora", "frost", "paper", "ruby", "sage"];
   var THEME_META = [
     { id: "coral", name: "Coral", bg: "#10161c", accent: "#ff7a59", dest: "#fbbf24" },
     { id: "deep-ocean", name: "Deep Ocean", bg: "#0b1620", accent: "#2dd4bf", dest: "#fb7185" },
@@ -4433,7 +4433,9 @@
     { id: "mono", name: "Mono", bg: "#121416", accent: "#e2e8f0", dest: "#fb7185" },
     { id: "aurora", name: "Aurora", bg: "#0b1024", accent: "#5eead4", dest: "#fb7185" },
     { id: "frost", name: "Frost", bg: "#f3f6fa", accent: "#0284c7", dest: "#e11d48" },
-    { id: "paper", name: "Paper", bg: "#f6f2ea", accent: "#0f766e", dest: "#e11d48" }
+    { id: "paper", name: "Paper", bg: "#f6f2ea", accent: "#0f766e", dest: "#e11d48" },
+    { id: "ruby", name: "Ruby", bg: "#1a0b10", accent: "#f43f5e", dest: "#fbbf24" },
+    { id: "sage", name: "Sage", bg: "#f1f6f0", accent: "#2e7d4f", dest: "#b91c1c" }
   ];
   var THEME_LEGACY = { default: "coral", sunset: "ember", nord: "deep-ocean", light: "frost" };
   function themeId(value2) {
@@ -5117,8 +5119,7 @@
   var engineNodes = 0;
   var engineTime = 0;
   var engineHashfull = 0;
-  // Predicted opponent reply arrow: dashed, own color, own toggle.
-  var REPLY_COLOR = "#4dd0e1";
+  // Predicted opponent reply arrow: dashed, uses the active theme accent, own toggle.
   var showReply = true;
   // Lichess variants are detected but intentionally unsupported in the MVP.
   var variantKey = "";
@@ -5297,6 +5298,36 @@
   --scroll-thumb:#cfc2b0;--scroll-track:#efe8dc;--shadow:rgba(60,40,20,.14);
   --avatar-bg:var(--bg);--avatar-bd:var(--border);
 }
+:host([data-theme="ruby"]){
+  color-scheme:dark;
+  --bg:#1a0b10;--surface:#251017;--surface-2:#321620;--surface-3:#3f1c29;
+  --border:#5a2a3a;--line:#3c1c27;--line-soft:#2c141c;
+  --text:#f5e4e9;--text-strong:#fff7f9;--text-dim:#d6b5c0;
+  --muted:#a98290;--muted-2:#7d5b68;--muted-3:#8e6a78;
+  --accent:#f43f5e;--accent-2:#fb7185;--on-accent:#2b0610;
+  --source:#f43f5e;--dest:#fbbf24;--danger:#fbbf24;
+  --arrow-2:#38bdf8;--arrow-3:#fbbf24;
+  --input-bg:#2a121b;--deep-bg:#10060a;
+  --btn-bg:#241017;--btn-bg-hover:#3a1a26;--li-hover:#2c141d;
+  --primary-bg:#f43f5e;--primary-bg-hover:#fb7185;--primary-text:#2b0610;
+  --scroll-thumb:#5a2a3a;--scroll-track:#10060a;--shadow:rgba(16,0,6,.82);
+  --avatar-bg:var(--bg);--avatar-bd:var(--border);
+}
+:host([data-theme="sage"]){
+  color-scheme:light;
+  --bg:#f1f6f0;--surface:#fbfdf9;--surface-2:#e5eee2;--surface-3:#d7e5d3;
+  --border:#c2d5be;--line:#d9e6d5;--line-soft:#e6efe3;
+  --text:#1c2a1d;--text-strong:#0c170e;--text-dim:#435845;
+  --muted:#627966;--muted-2:#849888;--muted-3:#768b7a;
+  --accent:#2e7d4f;--accent-2:#3f9d68;--on-accent:#ffffff;
+  --source:#2e7d4f;--dest:#b91c1c;--danger:#b91c1c;
+  --arrow-2:#2563eb;--arrow-3:#c2410c;
+  --input-bg:#edf4eb;--deep-bg:#e3ede0;
+  --btn-bg:#edf4eb;--btn-bg-hover:#dbe8d7;--li-hover:#eff5ed;
+  --primary-bg:#2e7d4f;--primary-bg-hover:#256a42;--primary-text:#ffffff;
+  --scroll-thumb:#b9cfb4;--scroll-track:#e5eee2;--shadow:rgba(20,50,25,.15);
+  --avatar-bg:var(--bg);--avatar-bd:var(--border);
+}
 *{box-sizing:border-box}
 *::before,*::after{box-sizing:border-box}
 section{width:320px;max-width:calc(100vw - 20px);max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 24px 60px var(--shadow);font:13.5px/1.45 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:normal;animation:fadeUp .18s ease}
@@ -5352,10 +5383,6 @@ button{font-family:inherit}
   background:linear-gradient(100deg,var(--accent),var(--accent-2));
   -webkit-background-clip:text;background-clip:text;color:transparent;
   overflow:visible;
-}
-:host([data-turn="opponent"]) .move-num{
-  background:linear-gradient(100deg,#4dd0e1,#26c6da);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .hero-meta{display:flex;align-items:center;gap:8px;min-height:20px}
 #turn{font-size:11px;line-height:1.2;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -5672,7 +5699,7 @@ textarea:focus{border-color:var(--accent);outline:none}
 .sess-wdl-vals[data-result="d"]{color:var(--text-strong)}
 .session-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:2px 0 8px}
 .session-foot .hint{flex:1 1 auto;padding:0}
-.leg-dash{width:12px !important;height:0 !important;border-radius:0 !important;border-top:2px dashed #4dd0e1;background:transparent !important}
+.leg-dash{width:12px !important;height:0 !important;border-radius:0 !important;border-top:2px dashed var(--accent);background:transparent !important}
 .hist-actions{display:flex;gap:6px;margin:2px 0 9px}
 .hist-btn{appearance:none;border:1px solid var(--border);background:var(--surface-2);color:var(--text-dim);border-radius:9px;padding:6px 9px;font:700 10.5px/1 Inter,system-ui,sans-serif;cursor:pointer;transition:.15s ease;display:inline-flex;align-items:center;justify-content:center;gap:5px}
 .hist-btn:hover{color:var(--text-strong);border-color:var(--accent-line);background:var(--surface-3)}
@@ -5977,7 +6004,7 @@ textarea:focus{border-color:var(--accent);outline:none}
       <div class="card">
         <div class="row"><span>Highlights</span><input id="overlay" class="sw" type="checkbox" checked></div>
         <div class="row" title="Show up to two alternative engine moves as extra arrows"><span>Show alternatives</span><input id="arrow-alts" class="sw" type="checkbox" checked></div>
-        <div class="row" title="Dashed cyan prediction: on your turn it previews the opponent's reply from PV[1]; on the opponent's turn it shows their single predicted move. Not counted in the 1/2/3 arrows."><span>Predicted reply</span><input id="arrow-reply" class="sw" type="checkbox" checked></div>
+        <div class="row" title="Dashed theme-colored prediction: on your turn it previews the opponent's reply from PV[1]; on the opponent's turn it shows their single predicted move. Not counted in the 1/2/3 arrows."><span>Predicted reply</span><input id="arrow-reply" class="sw" type="checkbox" checked></div>
         <div class="row" title="Maximum number of arrows: main move plus alternatives"><span>Arrows</span><div class="seg" id="arrow-count" role="group" aria-label="Number of arrows"><button type="button" data-arrow-count="1" aria-pressed="false">1</button><button type="button" data-arrow-count="2" aria-pressed="false">2</button><button type="button" data-arrow-count="3" class="active" aria-pressed="true">3</button></div></div>
         <div class="row" title="Arrow style"><span>Arrow style</span><select id="arrow-style" aria-label="Arrow style"><option value="classic" selected>Classic</option><option value="thin">Thin</option><option value="bold">Bold</option><option value="dashed">Dashed</option><option value="neon">Neon</option></select></div>
         <div class="legend">
@@ -6520,7 +6547,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     const sig = [
       Math.round(r.left * 100) / 100, Math.round(r.top * 100) / 100,
       Math.round(r.width * 100) / 100, Math.round(r.height * 100) / 100,
-      flipped ? 1 : 0, playerTurn ? "own" : "opp", styleId, palette.join(","), dpr, vw, vh, REPLY_COLOR, replyUci,
+      flipped ? 1 : 0, playerTurn ? "own" : "opp", styleId, palette.join(","), dpr, vw, vh, replyUci,
       items.map((it) => `${it.slot}:${it.move}:${it.rank || 0}:${it.selected ? 1 : 0}`).join("|")
     ].join(";");
     if (arrowFrameSig === sig && arrowCanvas.style.display === "block" && arrowCanvas.width === pxW && arrowCanvas.height === pxH) return;
@@ -6589,8 +6616,8 @@ textarea:focus{border-color:var(--accent);outline:none}
       ctx.fill();
       ctx.restore();
     };
-    // predicted opponent reply: dashed cyan, drawn behind the main/alternative arrows
-    if (replyUci) paintArrow(replyUci, REPLY_COLOR, Math.max(1.5, 6 * scale), Math.max(7, 18 * scale), 0.95, [9, 7], 0, 2);
+    // predicted opponent reply: dashed theme accent, drawn behind the main/alternative arrows
+    if (replyUci) paintArrow(replyUci, palette[0], Math.max(1.5, 6 * scale), Math.max(7, 18 * scale), 0.95, [9, 7], 0, 2);
     // alternatives first (lowest rank at the very back), chosen move last so it stays on top
     for (let i = items.length - 1; i >= 0; i--) {
       const item = items[i];
@@ -7015,7 +7042,7 @@ textarea:focus{border-color:var(--accent);outline:none}
       return "";
     }
   }
-  // While the opponent is to move, the same cyan dashed layer becomes a single
+  // While the opponent is to move, the same dashed prediction layer becomes a single
   // prediction of their move. Use raw MultiPV rank 1 rather than the mode/humanized
   // selectedMove; fall back to the settled book/selected move when no PV lines exist.
   function opponentPredictionUci() {
@@ -7092,7 +7119,7 @@ textarea:focus{border-color:var(--accent);outline:none}
       const promotion = playerTurnNow ? (guide.promotion || (promotionInProgress ? promotionAdvice?.message : "") || "") : "";
       if (!playerTurnNow) {
         setTranslatedText(el("action"), displayMove
-          ? "Opponent's turn — the dashed cyan arrow is a prediction of their move. Your move hints return on your turn."
+          ? "Opponent's turn — the dashed theme-colored arrow is a prediction of their move. Your move hints return on your turn."
           : "Waiting for opponent prediction.");
       } else {
         setTranslatedText(el("action"), selectedMove ? guide.action : promotionInProgress ? "Choose the promotion piece shown below." : "Waiting for a move recommendation.");
@@ -8998,14 +9025,14 @@ textarea:focus{border-color:var(--accent);outline:none}
     "Lichess game": "Партия Lichess", "chess.com game": "Партия chess.com",
     "Only your moves with an engine evaluation before and after are counted.": "Учитываются только ваши ходы с оценкой движка до и после хода.",
     "Predicted reply": "Предсказанный ответ", "Reply": "Ответ",
-    "Dashed cyan prediction: on your turn it previews the opponent's reply from PV[1]; on the opponent's turn it shows their single predicted move. Not counted in the 1/2/3 arrows.": "Пунктирный голубой прогноз: в ваш ход показывает ожидаемый ответ противника из PV[1], а в ход противника — один предсказанный ход противника. Не входит в лимит 1/2/3 стрелок.",
+    "Dashed theme-colored prediction: on your turn it previews the opponent's reply from PV[1]; on the opponent's turn it shows their single predicted move. Not counted in the 1/2/3 arrows.": "Пунктирный прогноз в цвете темы: в ваш ход показывает ожидаемый ответ противника из PV[1], а в ход противника — один предсказанный ход противника. Не входит в лимит 1/2/3 стрелок.",
     "Idle": "Ожидание", "Starting": "Запуск", "Searching": "Поиск", "Ready": "Готов", "Error": "Ошибка",
     "Standard chess only": "Только стандартные шахматы",
     "PocketFish supports standard chess on Lichess for now. This variant is not analyzed and the engine stays off.": "PocketFish пока поддерживает только стандартные шахматы на Lichess. Этот вариант не анализируется, движок остаётся выключенным.",
     "Unsupported Lichess variant": "Неподдерживаемый вариант Lichess",
     "engine disabled": "движок отключён",
     "Opponent prediction · not a move instruction": "Прогноз хода противника · это не инструкция для вашего хода",
-    "Opponent's turn — the dashed cyan arrow is a prediction of their move. Your move hints return on your turn.": "Ход противника — пунктирная голубая стрелка показывает прогноз его хода. Подсказки для вашего хода вернутся в ваш ход.",
+    "Opponent's turn — the dashed theme-colored arrow is a prediction of their move. Your move hints return on your turn.": "Ход противника — пунктирная стрелка в цвете темы показывает прогноз его хода. Подсказки для вашего хода вернутся в ваш ход.",
     "Waiting for opponent prediction.": "Ожидание прогноза хода противника.",
     "State": "Состояние", "Speed": "Скорость", "Hash": "Хеш", "not started yet": "ещё не запущен",
     "depth": "глубина", "target depth": "целевая глубина", "nodes": "узлов", "sec": "с",
@@ -9115,6 +9142,7 @@ textarea:focus{border-color:var(--accent);outline:none}
     // Theme names and option labels
     "Coral": "Коралл", "Deep Ocean": "Глубокий океан", "Midnight": "Полночь", "Emerald": "Изумруд",
     "Violet": "Фиалка", "Ember": "Уголёк", "Mono": "Моно", "Aurora": "Аврора", "Frost": "Иней", "Paper": "Бумага",
+    "Ruby": "Рубин", "Sage": "Шалфей",
     "Classic": "Классика", "Thin": "Тонкая", "Bold": "Жирная", "Dashed": "Пунктир", "Neon": "Неон",
     "Gambits": "Гамбиты", "All openings": "Все дебюты",
     // Statuses and dynamic phrases

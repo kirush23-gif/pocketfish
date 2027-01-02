@@ -10,6 +10,8 @@
     { id: "aurora",     name: "Aurora",     bg: "#0b1024", accent: "#5eead4", dest: "#fb7185" },
     { id: "frost",      name: "Frost",      bg: "#f3f6fa", accent: "#0284c7", dest: "#e11d48" },
     { id: "paper",      name: "Paper",      bg: "#f6f2ea", accent: "#0f766e", dest: "#e11d48" },
+    { id: "ruby",       name: "Ruby",       bg: "#1a0b10", accent: "#f43f5e", dest: "#fbbf24" },
+    { id: "sage",       name: "Sage",       bg: "#f1f6f0", accent: "#2e7d4f", dest: "#b91c1c" },
   ];
   const byId = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 

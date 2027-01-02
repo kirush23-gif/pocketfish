@@ -1,6 +1,6 @@
 # PocketFish — Chess Vision Assistant
 
-**Version 4.3.0** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
+**Version 4.3.1** · Manifest V3 · Chrome / Edge · [chess.com](https://www.chess.com) · [Lichess](https://lichess.org)
 
 PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the live board, runs a local Stockfish engine, draws the best move and alternative arrows directly on the board, shows move-quality badges, opening-book moves, coaching hints, and a compact 320 px panel.
 
@@ -11,7 +11,7 @@ PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the
 ## ✨ Features / Возможности
 
 - **Up to 3 arrows** — the main move in the accent colour, plus up to two ranked alternatives (`Alt 2`, `Alt 3`). Toggle alternatives and pick 1/2/3 arrows.
-- **Predicted reply arrow** — dashed cyan arrow (`#4dd0e1`), on by default, with its own **Reply** toggle in **Board** (also saved in profiles). On your turn it previews the opponent's expected answer from the engine line (`PV[1]`); on the opponent's turn it becomes a single prediction of their move (the raw best line's `PV[0]`). It is not counted in the 1/2/3 arrow limit, is skipped when the line has no valid move, and opponent turns never show Alt 2/3 or a cyan `PV[1]` that would predict your next move.
+- **Predicted reply arrow** — dashed arrow in the active theme accent (follows the theme and custom accent), on by default, with its own **Reply** toggle in **Board** (also saved in profiles). On your turn it previews the opponent's expected answer from the engine line (`PV[1]`); on the opponent's turn it becomes a single prediction of their move (the raw best line's `PV[0]`). It is not counted in the 1/2/3 arrow limit, is skipped when the line has no valid move, and opponent turns never show Alt 2/3 or a `PV[1]` that would predict your next move.
 - **chess.com + Lichess** — works on chess.com game/analysis pages and on Lichess live game (`/play`, `/game/<id>`, root game URLs) plus `/analysis`. Lichess support reads the Chessground board and orientation, seeds mid-game positions from the page's embedded JSON, and supports standard chess only; non-standard variants show a **Standard chess only** notice and keep the engine off.
 - **5 arrow styles** — Classic, Thin, Bold, Dashed, Neon; proportional scaling, DPR-crisp canvas, drawn on the opponent's turn too.
 - **Engine status row** — live state (`Idle` / `Starting` / `Searching` / `Ready` / `Error`), depth and `kN/s` in the hero under the eval bar; hover for backend, target depth, seldepth, nodes, time and hash. The popup shows a compact `Engine: State · dX/Y · kN/s` line too.
@@ -25,7 +25,7 @@ PocketFish is an in-page chess assistant for chess.com and Lichess. It reads the
 - **Auto-Move & Human mode** — natural timing, curved mouse path, drag-speed profiles.
 - **Sound** — lightweight synthesized move / best / error cues generated with WebAudio (master **Sound** toggle and volume via profiles).
 - **Stream Safe** (`Shift+S`) — instantly hides the panel, highlights and arrows.
-- **10 themes + custom accent**, **profiles** (save/apply full setups), **collapsible categories**, and **EN / RU interface language**.
+- **12 themes + custom accent**, **profiles** (save/apply full setups), **collapsible categories**, and **EN / RU interface language**.
 - **Popup** with connection status, brief engine status, best move and theme picker.
 
 ---
